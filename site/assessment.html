@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cek Level AI</title>
-<meta name="description" content="10 pertanyaan, 3 menit. Cek kamu masih AI User atau sudah AI Operator, dan bagian mana yang perlu dibenahi dulu.">
+<title>Assessment Peserta</title>
+<meta name="robots" content="noindex">
 <meta property="og:title" content="Kamu AI User atau AI Operator?">
 <meta property="og:description" content="10 pertanyaan, 3 menit. Cek level kamu dan bagian mana yang perlu dibenahi dulu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -175,7 +175,7 @@ const rpc = (fn, body) => fetch(SB + fn, { method: 'POST', headers: { apikey: KE
   .then(async r => { const j = await r.json().catch(() => null); if (!r.ok) throw new Error((j && j.message) || 'gagal'); return j; });
 const tgl = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
 
-const kunci = new URLSearchParams(location.search).get('k');
+let kunci = new URLSearchParams(location.search).get('k');
 let mode = 'publik', peserta = null, ans = new Array(Q.length).fill(null), idx = 0, pj = ['', '', '', ''], yk = [null, null];
 
 function intro() {
@@ -328,11 +328,25 @@ function result(r) {
   window.scrollTo({ top: 0 });
 }
 
-(async () => {
-  if (!kunci) return intro();
-  try {
-    const d = await rpc('aioc_assessment_cek', { p_kunci: kunci });
-    if (!d) { app.innerHTML = '<div class="center">Link tidak ditemukan. Buka lewat peta progres kamu ya.</div>'; return; }
+function masuk(msg) {
+  app.innerHTML = '<div class="card"><div class="eyebrow">Assessment Peserta · AI Operator Challenge</div><h1>Masuk dengan nomor WhatsApp</h1><p class="sub">Pakai nomor WhatsApp yang kamu daftarkan di challenge. Tidak perlu isi nama lagi.</p>' +
+    '<form id="f" novalidate><label for="wa">Nomor WhatsApp</label><input id="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 081234567890" maxlength="20">' +
+    '<div class="err" id="er" role="alert">' + (msg || '') + '</div><button class="btn" type="submit" id="sb">Lanjut</button></form>' +
+    '<p class="sub" style="margin-top:14px;font-size:12px">Belum ikut challenge? Coba <a href="/quiz">quiz level AI</a> dulu.</p></div>';
+  document.getElementById('f').onsubmit = async e => {
+    e.preventDefault();
+    const wa = document.getElementById('wa').value.trim(), er = document.getElementById('er'), sb = document.getElementById('sb');
+    if (wa.replace(/\D/g, '').length < 9) { er.textContent = 'Nomor WhatsApp belum lengkap.'; return; }
+    sb.disabled = true; sb.textContent = 'Mencari…';
+    try {
+      const d = await rpc('aioc_assessment_masuk', { p_nomor: wa });
+      if (!d) { sb.disabled = false; sb.textContent = 'Lanjut'; er.textContent = 'Nomor ini belum terdaftar sebagai peserta. Cek lagi nomornya, atau chat Agent Tije.'; return; }
+      kunci = d.kunci; boot(d);
+    } catch (x) { sb.disabled = false; sb.textContent = 'Coba lagi'; er.textContent = 'Gagal terhubung. Coba lagi.'; }
+  };
+}
+
+function boot(d) {
     peserta = d; peserta.slug = /^[0-9a-f-]{36}$/.test(kunci) ? null : kunci;
     const has = d.hasil || {};
     if (has.post) { mode = 'post'; ans = has.post.jawaban.slice(); return result({ skor: has.post.skor, level: has.post.level, pre: has.pre || null, penjelasan: has.post.penjelasan, yakin: has.post.yakin }); }
@@ -341,6 +355,14 @@ function result(r) {
     mode = 'pre';
     if (d.publik && Array.isArray(d.publik.jawaban)) ans = d.publik.jawaban.slice();
     intro();
+}
+
+(async () => {
+  if (!kunci) return masuk();
+  try {
+    const d = await rpc('aioc_assessment_cek', { p_kunci: kunci });
+    if (!d) return masuk('Link tidak dikenali. Masuk pakai nomor WhatsApp saja.');
+    boot(d);
   } catch (e) { app.innerHTML = '<div class="center">Gagal memuat. Coba muat ulang halaman.</div>'; }
 })();
 </script>
