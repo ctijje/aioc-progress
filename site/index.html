@@ -105,6 +105,19 @@ function render(d){
   const bl=el('div','barlabel');const a=el('span');a.append('Level kamu: ',el('b',null,lvl+' / 7'));bl.append(a,el('span',null,lvl>=7?'🏆 Tuntas!':'Berikutnya: '+STAGES[next][0]));hero.append(bl);
   if(d.hari_ke>0&&lvl<Math.min(d.hari_ke,7)-1)hero.append(el('div','note','Santai, kamu masih bisa kejar. Yang penting workflow kamu jadi sebelum Demo Day 💪'));
   app.append(hero);
+  // assessment awal / akhir
+  const kunciA=k||slug, asc=el('div','card');asc.hidden=true;app.append(asc);
+  fetch(SB+'/rest/v1/rpc/aioc_assessment_cek',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_kunci:kunciA})})
+    .then(r=>r.ok?r.json():null).then(x=>{
+      if(!x)return;const h=x.hasil||{};let t,s,b;
+      if(h.post){t='📊 Assessment: '+h.pre.skor+' → '+h.post.skor+' / 30';s='Kamu naik dari '+h.pre.level+' ke '+h.post.level+'. Masukkan angka ini ke studi kasusmu.';b='Lihat hasil'}
+      else if(h.pre&&(d.hari_ke??0)>=6){t='📊 Assessment akhir';s='Skor awalmu '+h.pre.skor+'/30 ('+h.pre.level+'). Isi lagi 10 pertanyaan yang sama untuk lihat kenaikanmu.';b='Isi assessment akhir'}
+      else if(h.pre){t='📊 Assessment awal: '+h.pre.skor+' / 30 · '+h.pre.level;s='Tersimpan. Di Hari 7 kamu isi lagi untuk lihat kenaikanmu.';b='Lihat hasil'}
+      else{t='📊 Cek titik awalmu dulu';s='10 pertanyaan, 3 menit. Kamu jadi tahu bagian mana yang perlu difokuskan selama challenge.';b='Isi assessment awal'}
+      asc.append(el('h2',null,t),el('div','sub',s));
+      const a=el('a','btn'+(h.pre&&!(h.pre&&!h.post&&(d.hari_ke??0)>=6)?' ghost':''),b);a.href='/assessment?k='+encodeURIComponent(kunciA);a.style.cssText='display:block;text-align:center;text-decoration:none;margin-top:12px';
+      asc.append(a);asc.hidden=false;
+    }).catch(()=>{});
   // materi
   if(d.materi_url){
     const mc=el('div','card');mc.append(el('h2',null,'📚 Materi challenge'));

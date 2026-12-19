@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Operator Assessment</title>
+<meta name="description" content="10 pertanyaan, 3 menit. Cek kamu masih AI User atau sudah AI Operator, dan bagian mana yang perlu dibenahi dulu.">
+<meta property="og:title" content="Kamu AI User atau AI Operator?">
+<meta property="og:description" content="10 pertanyaan, 3 menit. Cek level kamu dan bagian mana yang perlu dibenahi dulu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2433;--muted:#6b7385;--line:#e6e2d8;--brand:#1f4fd1;--brand-soft:#e7edff;--ok:#16a34a;--ok-soft:#e3f6ea;--warn:#d97706;--warn-soft:#fdf1dc;--accent:#DD7A45}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b2029;--ink:#eef1f6;--muted:#9aa3b5;--line:#2a313d;--brand:#7a9cff;--brand-soft:#1f2a48;--ok:#4ade80;--ok-soft:#173326;--warn:#fbbf24;--warn-soft:#3a2e12}}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+h1{font-size:26px;line-height:1.25;margin:6px 0 8px;font-weight:800}
+h2{font-size:18px;line-height:1.35;margin:0 0 14px}
+p{margin:0 0 12px}
+.sub{color:var(--muted);font-size:14px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .4s}
+.prog{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:0 0 8px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:14px;font:inherit;font-size:15px;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--brand)}
+.opt.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 1px var(--brand)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.btn{display:block;width:100%;text-align:center;border:0;border-radius:12px;padding:14px;font-weight:700;font-family:inherit;font-size:15px;cursor:pointer;background:var(--brand);color:#fff;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.accent{background:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;margin-top:16px}
+.row .btn{flex:1}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font:inherit;font-size:16px}
+.hint{font-weight:400;color:var(--muted);font-size:12px}
+.err{color:#dc2626;font-size:13px;min-height:18px;margin-top:8px}
+.score{display:flex;align-items:baseline;gap:8px;margin:8px 0 4px}
+.score b{font-size:44px;font-weight:800;line-height:1}
+.score span{color:var(--muted)}
+.lvl{display:inline-block;font-weight:800;font-size:14px;padding:4px 12px;border-radius:99px;background:var(--brand-soft);color:var(--brand)}
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 4px}
+.ladder div{font-size:11px;font-weight:700;text-align:center;padding:8px 4px;border-radius:10px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.ladder div.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.dim{margin:14px 0}
+.dim .t{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:6px;gap:8px}
+.dim .t span{color:var(--muted);font-weight:400;font-size:13px;white-space:nowrap}
+.dim .bar{height:10px}
+.dim .bar.pre>i{background:var(--line);filter:brightness(.8)}
+.dim .bar+.bar{margin-top:4px}
+.tip{border-left:3px solid var(--accent);background:var(--bg);border-radius:0 12px 12px 0;padding:12px 14px;margin:10px 0;font-size:14px}
+.tip b{display:block;margin-bottom:2px}
+.tip small{display:block;color:var(--muted);margin-top:4px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.note{font-size:13px;background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin-top:12px}
+.center{text-align:center;padding:60px 16px;color:var(--muted)}
+ul.plain{margin:0 0 12px;padding-left:18px;font-size:14px}
+ul.plain li{margin:4px 0}
+footer{text-align:center;font-size:12px;color:var(--muted);margin-top:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><div class="center">Memuat…</div></main>
+<footer>AI Operator Challenge · @chairunisatije</footer>
+<script>
+const SB = 'https://mlbxuuhjfjmmuqvuifmn.supabase.co/rest/v1/rpc/';
+const KEY = 'sb_publishable_5qNjt5PbrO9vR9_VWnFieQ_lsbnNUVC';
+const LANDING = 'https://ai-operator-challenge.chairunnisairianto.com/#daftar';
+const WA = 'https://wa.me/628561230413?text=' + encodeURIComponent('Halo Kak Nisa, saya mau tanya soal AI Operator Challenge');
+
+const Q = [
+  { q: 'Waktu minta AI bantu kerja, biasanya kamu…', o: [
+    'Ketik perintah singkat, misal "buatkan caption"',
+    'Tambah sedikit detail: topik, panjang, gaya',
+    'Jelaskan konteks: untuk siapa, tujuannya apa, plus contoh',
+    'Punya dokumen konteks tetap (brand, aturan, contoh bagus) yang selalu dipakai AI'] },
+  { q: 'Instruksi untuk tugas yang sering kamu ulang…', o: [
+    'Ditulis ulang dari nol setiap kali',
+    'Copy-paste prompt dari internet',
+    'Prompt andalan disimpan di catatan',
+    'Disimpan di Project (Claude/ChatGPT) sebagai instruksi tetap dengan peran yang jelas'] },
+  { q: 'Soal memilih tool AI…', o: [
+    'Satu chatbot untuk semua hal',
+    'Coba tool baru kalau lagi ramai dibahas',
+    'Tahu tool mana yang cocok untuk tugas apa',
+    'Tool sudah terhubung (Drive, Sheets, scheduler), hasil langsung masuk ke tempatnya'] },
+  { q: 'Tugas yang paling makan waktu di kerjaanmu…', o: [
+    'Masih dikerjakan manual dari awal',
+    'Pakai AI di satu bagian saja',
+    'Sudah dipecah jadi langkah, beberapa langkah pakai AI',
+    'Punya alur tetap dari input sampai output, AI jalan di tiap langkah dan kamu cek hasilnya'] },
+  { q: 'Hasil pertama dari AI kurang pas. Biasanya kamu…', o: [
+    'Kerjakan sendiri saja, lebih cepat',
+    'Klik regenerate sampai kebetulan bagus',
+    'Koreksi lewat chat sampai jadi',
+    'Cari langkah mana yang meleset, lalu perbaiki instruksi atau konteks di langkah itu'] },
+  { q: 'Kalau tugas yang sama dikerjakan AI minggu depan, hasilnya…', o: [
+    'Beda-beda terus, tidak bisa ditebak',
+    'Kadang mirip, kadang jauh',
+    'Lumayan konsisten karena aku kasih contoh atau referensi',
+    'Konsisten karena template, contoh, dan aturannya tersimpan'] },
+  { q: 'Sebelum hasil AI kamu pakai atau kirim…', o: [
+    'Kalau kelihatan bagus, langsung pakai',
+    'Baca sekilas',
+    'Cek fakta dan nada bahasanya dulu',
+    'Cek pakai daftar kriteria yang sama setiap kali'] },
+  { q: 'Berapa waktu yang kamu hemat dengan AI?', o: [
+    'Belum pernah memikirkannya',
+    'Rasanya lebih cepat, tapi tidak tahu angkanya',
+    'Pernah membandingkan sekali',
+    'Rutin mencatat waktu manual vs pakai AI'] },
+  { q: 'Data pribadi atau data klien saat pakai AI…', o: [
+    'Paste apa saja yang dibutuhkan',
+    'Kadang ragu, tapi tetap paste',
+    'Nama, nomor, dan data sensitif dihapus dulu',
+    'Punya aturan jelas apa yang boleh dan tidak, plus approval sebelum dikirim atau diposting'] },
+  { q: 'Kalau rekruter atau klien tanya "kamu pakai AI untuk apa?"…', o: [
+    'Belum punya contoh untuk ditunjukkan',
+    'Bisa cerita secara umum',
+    'Bisa tunjukkan contoh hasil kerja',
+    'Punya studi kasus: masalah, langkah workflow, hasil, dan angka penghematan'] }
+];
+const DIM = [
+  { n: 'Fondasi: konteks & instruksi', qs: [0, 1], hari: 'Hari 1',
+    tip: 'Tulis 1 dokumen konteks (siapa audiensmu, aturan, 2 contoh hasil bagus) lalu simpan sebagai instruksi tetap di Project. Ini yang bikin AI paham kerjaanmu tanpa dijelaskan ulang.' },
+  { n: 'Workflow & tool', qs: [2, 3], hari: 'Hari 2',
+    tip: 'Pilih 1 tugas yang paling makan waktu, pecah jadi 3 sampai 5 langkah dari input sampai output. Tandai langkah mana yang dikerjakan AI dan mana yang kamu cek.' },
+  { n: 'Testing & konsistensi', qs: [4, 5], hari: 'Hari 3',
+    tip: 'Kalau hasil meleset, jangan langsung regenerate. Cari dulu langkah mana yang meleset, lalu perbaiki konteks atau instruksi di langkah itu saja.' },
+  { n: 'Evaluasi & ukur hasil', qs: [6, 7], hari: 'Hari 4',
+    tip: 'Buat 3 cek sederhana sebelum hasil dipakai (benar? sesuai nada? siap pakai?), lalu catat menit yang dihabiskan manual vs pakai AI.' },
+  { n: 'Aman & jadi bukti', qs: [8, 9], hari: 'Hari 6–7',
+    tip: 'Hapus data pribadi sebelum dikirim ke AI dan selalu cek sebelum posting. Lalu tulis workflow-mu jadi studi kasus singkat: masalah, langkah, hasil, angka.' }
+];
+const LEVELS = [
+  { n: 'AI User', min: 0, d: 'Kamu sudah pakai AI, tapi masih per perintah. Hasilnya tergantung hari itu, dan setiap tugas mulai dari nol lagi.' },
+  { n: 'AI Explorer', min: 11, d: 'Kamu sudah sering eksperimen dan tahu AI bisa bantu banyak hal. Yang belum ada adalah alur tetap, jadi hasilnya belum konsisten.' },
+  { n: 'AI Builder', min: 18, d: 'Kamu sudah mulai merakit workflow. Tinggal dirapikan: diuji, diukur, dan dibuat konsisten supaya bisa diandalkan setiap hari.' },
+  { n: 'AI Operator', min: 25, d: 'Kamu menjalankan AI sebagai sistem kerja: ada konteks, langkah, cek kualitas, dan angka. Tinggal diperluas ke tugas lain dan dijadikan bukti portofolio.' }
+];
+const levelOf = s => [...LEVELS].reverse().find(l => s >= l.min);
+const dimScore = (ans, d) => d.qs.reduce((a, i) => a + (ans[i] || 0), 0);
+
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rpc = (fn, body) => fetch(SB + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  .then(async r => { const j = await r.json().catch(() => null); if (!r.ok) throw new Error((j && j.message) || 'gagal'); return j; });
+
+const kunci = new URLSearchParams(location.search).get('k');
+let mode = 'publik', peserta = null, ans = new Array(Q.length).fill(null), idx = 0;
+
+function intro() {
+  let head, body, extra = '';
+  if (mode === 'publik') {
+    head = 'Kamu AI User atau AI Operator?';
+    body = '10 pertanyaan, sekitar 3 menit. Kamu akan tahu levelmu sekarang dan 2 hal yang paling perlu dibenahi dulu supaya AI benar-benar menghemat waktu kerjamu.';
+  } else if (mode === 'pre') {
+    head = 'Halo ' + esc(peserta.nama) + ', cek titik awalmu dulu';
+    body = 'Isi 10 pertanyaan ini sebelum mulai misi. Jawab jujur sesuai kebiasaanmu sekarang, bukan yang ideal. Di Hari 7 kamu isi lagi, dan kita lihat seberapa jauh kamu naik.';
+  } else {
+    head = 'Halo ' + esc(peserta.nama) + ', waktunya cek kenaikanmu';
+    body = 'Pertanyaannya sama dengan di awal. Jawab sesuai cara kerjamu sekarang setelah 7 hari challenge.';
+    extra = '<p class="sub">Skor awalmu: <b>' + peserta.hasil.pre.skor + '/30 · ' + esc(peserta.hasil.pre.level) + '</b></p>';
+  }
+  app.innerHTML = '<div class="card"><div class="eyebrow">AI Operator Assessment' + (mode === 'pre' ? ' · Awal' : mode === 'post' ? ' · Akhir' : '') + '</div><h1>' + head + '</h1><p class="sub">' + body + '</p>' + extra +
+    '<button class="btn" id="go">Mulai</button></div>';
+  document.getElementById('go').onclick = () => { idx = 0; ask(); };
+}
+
+function ask() {
+  const it = Q[idx];
+  app.innerHTML = '<div class="card"><div class="prog"><span>Pertanyaan ' + (idx + 1) + ' dari ' + Q.length + '</span><span>' + DIM.find(d => d.qs.includes(idx)).n.split(':')[0] + '</span></div>' +
+    '<div class="bar" style="margin-bottom:18px"><i style="width:' + (idx / Q.length * 100) + '%"></i></div>' +
+    '<h2 id="qh">' + esc(it.q) + '</h2><div class="opts" role="radiogroup" aria-labelledby="qh">' +
+    it.o.map((o, i) => '<button class="opt' + (ans[idx] === i ? ' on' : '') + '" role="radio" aria-checked="' + (ans[idx] === i) + '" data-i="' + i + '">' + esc(o) + '</button>').join('') +
+    '</div><div class="row">' + (idx > 0 ? '<button class="btn ghost" id="back">Kembali</button>' : '') + '</div></div>';
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    ans[idx] = +b.dataset.i;
+    app.querySelectorAll('.opt').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+    setTimeout(() => { if (idx < Q.length - 1) { idx++; ask(); } else finish(); }, 220);
+  });
+  const bk = document.getElementById('back'); if (bk) bk.onclick = () => { idx--; ask(); };
+  window.scrollTo({ top: 0 });
+}
+
+function finish() {
+  if (mode !== 'publik') return save({});
+  app.innerHTML = '<div class="card"><div class="eyebrow">Satu langkah lagi</div><h2>Hasilmu sudah siap</h2><p class="sub">Isi nama dan nomor WhatsApp untuk melihat hasil. Kak Nisa bisa bantu membaca hasilmu kalau kamu mau.</p>' +
+    '<form id="f" novalidate><label for="nm">Nama panggilan</label><input id="nm" autocomplete="given-name" required maxlength="60">' +
+    '<label for="wa">Nomor WhatsApp</label><input id="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 081234567890" required maxlength="20">' +
+    '<label for="bd">Bidang kerja <span class="hint">(opsional)</span></label><input id="bd" placeholder="Misal: admin, marketing, HR, VA" maxlength="60">' +
+    '<div class="err" id="er" role="alert"></div><button class="btn" type="submit" id="sb">Lihat hasilku</button></form>' +
+    '<div class="row"><button class="btn ghost" id="back">Ubah jawaban</button></div></div>';
+  document.getElementById('back').onclick = () => { idx = Q.length - 1; ask(); };
+  document.getElementById('f').onsubmit = e => {
+    e.preventDefault();
+    const nm = document.getElementById('nm').value.trim(), wa = document.getElementById('wa').value.trim(), bd = document.getElementById('bd').value.trim();
+    const er = document.getElementById('er');
+    if (!nm) { er.textContent = 'Isi nama dulu ya.'; return; }
+    if (wa.replace(/\D/g, '').length < 9) { er.textContent = 'Nomor WhatsApp belum lengkap.'; return; }
+    save({ p_nama: nm, p_nomor: wa, p_bidang: bd || null });
+  };
+}
+
+async function save(extra) {
+  const sb = document.getElementById('sb'); if (sb) { sb.disabled = true; sb.textContent = 'Menyimpan…'; }
+  try {
+    const r = await rpc('aioc_assessment_simpan', Object.assign({ p_mode: mode, p_jawaban: ans, p_kunci: kunci || null }, extra));
+    result(r);
+  } catch (e) {
+    if (sb) { sb.disabled = false; sb.textContent = 'Coba lagi'; }
+    const er = document.getElementById('er');
+    if (er) er.textContent = 'Gagal menyimpan. Cek koneksi lalu coba lagi.'; else result({ skor: ans.reduce((a, b) => a + b, 0), level: levelOf(ans.reduce((a, b) => a + b, 0)).n, gagal: true });
+  }
+}
+
+function result(r) {
+  const skor = r.skor, L = levelOf(skor), pre = mode === 'post' ? r.pre : null;
+  const preAns = pre && pre.jawaban;
+  const dims = DIM.map(d => ({ d, s: dimScore(ans, d), p: preAns ? dimScore(preAns, d) : null }));
+  const weak = [...dims].sort((a, b) => a.s - b.s).slice(0, 2).filter(x => x.s < 6);
+  let h = '<div class="card"><div class="eyebrow">Hasil assessment' + (mode === 'pre' ? ' awal' : mode === 'post' ? ' akhir' : '') + '</div>' +
+    '<div class="score"><b>' + skor + '</b><span>/ 30</span></div><span class="lvl">' + L.n + '</span>' +
+    '<div class="ladder">' + LEVELS.map(l => '<div class="' + (l.n === L.n ? 'on' : '') + '">' + l.n.replace('AI ', '') + '</div>').join('') + '</div>' +
+    '<p style="margin-top:12px">' + L.d + '</p>';
+  if (pre) {
+    const up = skor - pre.skor;
+    h += '<div class="note" style="background:var(--ok-soft)">' + (up > 0 ? 'Naik <b>' + up + ' poin</b> dari ' + pre.skor + ' (' + esc(pre.level) + ') ke ' + skor + ' (' + L.n + ').' : up === 0 ? 'Skormu sama dengan di awal (' + pre.skor + '). Cek bagian di bawah yang belum bergerak.' : 'Skormu ' + skor + ', di awal ' + pre.skor + '. Wajar kalau sekarang kamu menilai diri lebih jujur.') + '</div>';
+  }
+  if (r.gagal) h += '<div class="note">Hasil belum tersimpan karena koneksi. Kamu tetap bisa lihat hasilnya di sini.</div>';
+  h += '</div><div class="card"><h2>Skor per bagian</h2>' + (pre ? '<div class="legend"><span><i style="background:var(--line)"></i>Awal</span><span><i style="background:var(--brand)"></i>Sekarang</span></div>' : '') +
+    dims.map(x => '<div class="dim"><div class="t">' + esc(x.d.n) + '<span>' + (pre ? x.p + ' → ' : '') + x.s + ' / 6</span></div>' +
+      (pre ? '<div class="bar pre"><i style="width:' + (x.p / 6 * 100) + '%"></i></div>' : '') +
+      '<div class="bar"><i style="width:' + (x.s / 6 * 100) + '%"></i></div></div>').join('') + '</div>';
+  if (weak.length) {
+    h += '<div class="card"><h2>' + (mode === 'post' ? 'Lanjutkan dari sini' : 'Benahi 2 hal ini dulu') + '</h2>' +
+      weak.map(x => '<div class="tip"><b>' + esc(x.d.n) + '</b>' + x.d.tip + (mode === 'publik' ? '<small>Dilatih di ' + x.d.hari + ' AI Operator Challenge</small>' : mode === 'pre' ? '<small>Fokus di ' + x.d.hari + '</small>' : '') + '</div>').join('') + '</div>';
+  }
+  if (mode === 'publik') {
+    h += '<div class="card" style="background:var(--ink);color:var(--bg);border-color:var(--ink)"><h2>Mau naik ke AI Operator dalam 7 hari?</h2>' +
+      '<p style="font-size:14px">AI Operator Challenge: 7 hari membangun 1 workflow AI untuk tugas yang paling makan waktu di kerjaanmu. Tanpa coding, 30 sampai 60 menit per hari, didampingi Agent Tije di WhatsApp.</p>' +
+      '<ul class="plain"><li>Batch 3: 10 sampai 17 Januari 2027</li><li>2 webinar + misi harian + Demo Day</li><li>Rp199.000, dengan garansi selesai</li></ul>' +
+      '<a class="btn accent" href="' + LANDING + '" target="_blank" rel="noopener">Lihat detail & daftar</a>' +
+      '<a class="btn ghost" style="margin-top:10px;color:var(--bg);border-color:rgba(255,255,255,.3)" href="' + WA + '" target="_blank" rel="noopener">Tanya Kak Nisa dulu</a></div>';
+  } else {
+    const back = location.origin + '/' + (peserta.slug || kunci);
+    h += '<div class="card"><p class="sub" style="margin:0 0 12px">' + (mode === 'pre' ? 'Hasilmu tersimpan. Di Hari 7 buka lagi halaman ini untuk assessment akhir.' : 'Hasil akhirmu tersimpan. Tambahkan angka kenaikan ini ke studi kasus portofoliomu.') + '</p>' +
+      '<a class="btn" href="' + esc(back) + '">Kembali ke peta progres</a></div>';
+  }
+  app.innerHTML = h;
+  window.scrollTo({ top: 0 });
+}
+
+(async () => {
+  if (!kunci) return intro();
+  try {
+    const d = await rpc('aioc_assessment_cek', { p_kunci: kunci });
+    if (!d) { app.innerHTML = '<div class="center">Link tidak ditemukan. Buka lewat link dari Agent Tije ya.</div>'; return; }
+    peserta = d; peserta.slug = /^[a-z0-9-]+$/.test(kunci) && !/^[0-9a-f-]{36}$/.test(kunci) ? kunci : null;
+    const has = d.hasil || {};
+    if (has.post) { mode = 'post'; ans = has.post.jawaban.slice(); return result({ skor: has.post.skor, level: has.post.level, pre: has.pre || null }); }
+    if (has.pre && d.hari_ke >= 6) { mode = 'post'; return intro(); }
+    if (has.pre) { mode = 'pre'; ans = has.pre.jawaban.slice(); return result({ skor: has.pre.skor, level: has.pre.level }); }
+    mode = 'pre'; intro();
+  } catch (e) { app.innerHTML = '<div class="center">Gagal memuat. Coba muat ulang halaman.</div>'; }
+})();
+</script>
+</body>
+</html>
