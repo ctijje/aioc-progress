@@ -87,18 +87,19 @@ const MAXCHIP=24, DIAM_HARI=2;
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const app=document.getElementById('app');
 let token=(location.hash.match(/t=([a-f0-9]+)/)||[])[1];
-try{if(token)localStorage.setItem('aioc_admin',token);else token=localStorage.getItem('aioc_admin')}catch(e){}
+try{if(token){localStorage.setItem('aioc_admin',token);history.replaceState(null,'',location.pathname)}else token=localStorage.getItem('aioc_admin')}catch(e){}
+try{const t0=+localStorage.getItem('aioc_admin_t')||0;if(Date.now()-t0>7*864e5){localStorage.removeItem('aioc_admin');if(!location.hash)token=null}localStorage.setItem('aioc_admin_t',String(Date.now()))}catch(e){}
 let DATA=null, tab='semua', q='', expanded={};
 function login(msg){
-  app.innerHTML='';const box=el('div','login');box.append(el('h1',null,'Tangga AI Operator'),el('div','sub',msg||'Masukkan token admin.'));
-  const inp=el('input');inp.placeholder='token admin';const b=el('button',null,'Masuk');
+  app.innerHTML='';const box=el('div','login');box.append(el('h1',null,'Tangga AI Operator'),el('div','sub',msg||'Masukkan password admin.'));
+  const inp=el('input');inp.placeholder='password admin';inp.type='password';inp.onkeydown=e=>{if(e.key==='Enter')b.click()};const b=el('button',null,'Masuk');
   b.onclick=()=>{token=inp.value.trim();try{localStorage.setItem('aioc_admin',token)}catch(e){}load()};box.append(inp,b);app.append(box);
 }
 async function load(){
   if(!token)return login();
   try{
     const r=await fetch(SB+'/rest/v1/rpc/aioc_admin_tangga',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token})});
-    if(!r.ok)return login('Token salah atau kedaluwarsa.');
+    if(!r.ok){try{localStorage.removeItem('aioc_admin')}catch(e){}token=null;return login('Password salah.')}
     DATA=await r.json();render();
   }catch(e){login('Gagal memuat data. Coba lagi.')}
 }
@@ -115,7 +116,7 @@ function render(){
   const ctr=el('div','controls');const tabs=el('div','tabs');
   [['semua','Semua']].concat(batches.map(b=>[b.batch,b.nama])).forEach(([v,l])=>{const b=el('button',v===tab?'on':'',l);b.onclick=()=>{tab=v;render()};tabs.append(b)});
   const s=el('input');s.placeholder='Cari nama…';s.value=q;s.oninput=()=>{q=s.value.toLowerCase();render();const n=document.querySelector('.controls input');n.focus();n.setSelectionRange(q.length,q.length)};
-  ctr.append(tabs,s);hd.append(left,ctr);app.append(hd);
+  const lo=el('button',null,'Keluar');lo.style.cssText='font-family:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer';lo.onclick=()=>{try{localStorage.removeItem('aioc_admin')}catch(e){}token=null;DATA=null;login('Kamu sudah keluar.')};ctr.append(tabs,s,lo);hd.append(left,ctr);app.append(hd);
   // stats
   const st=el('div','stats');
   const running=list.filter(p=>{const b=bmap[p.batch];return b&&b.hari_ke>=1&&b.hari_ke<=8});
@@ -210,7 +211,7 @@ function renderMetrics(list,bmap){
   const pc=el('div','card full');pc.append(el('h2',null,'Prospek yang tanya ('+pros.length+')'));
   if(!pros.length)pc.append(el('div','empty','Belum ada. Prospek tercatat otomatis saat ada chat "…mau tanya soal AI Operator Challenge".'));
   else{const tw2=el('div','tw');const t2=el('table','tbl');const h2=el('tr');['Nama','WhatsApp','Jawaban (bidang / tujuan)','Chat','Pertama tanya','Status'].forEach(x=>h2.append(el('th',null,x)));const th2=el('thead');th2.append(h2);t2.append(th2);const b2=el('tbody');
-    pros.forEach(p=>{const tr=el('tr');const wa=el('a',null,'+'+p.nomor);wa.href='https://wa.me/'+p.nomor;wa.target='_blank';wa.style.color='var(--brand)';const cw=el('td');cw.append(wa);
+    pros.forEach(p=>{const tr=el('tr');const mask='+'+p.nomor.slice(0,4)+' •••• '+p.nomor.slice(-3);const cw=el('td');const sp=el('span',null,mask);const lb=el('button','more','lihat');lb.onclick=()=>{const on=sp.textContent===mask;sp.textContent=on?'+'+p.nomor:mask;lb.textContent=on?'sembunyikan':'lihat'};const wa=el('a','more','chat');wa.href='https://wa.me/'+p.nomor;wa.target='_blank';wa.rel='noopener';cw.append(sp,' ',lb,' · ',wa);
       tr.append(el('td',null,p.nama||'-'),cw,el('td',null,p.jawaban||'(belum jawab)'),el('td','num',String(p.jumlah_chat)),el('td',null,new Date(p.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),el('td',p.daftar?'ok':null,p.daftar?'✓ sudah daftar':p.status));b2.append(tr)});
     t2.append(b2);tw2.append(t2);pc.append(tw2)}
   app.append(pc);
