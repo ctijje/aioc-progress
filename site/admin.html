@@ -120,7 +120,7 @@ ul.clean,ol.clean{margin:0;padding-left:18px}ul.clean li,ol.clean li{margin:6px 
 .task .act{display:flex;gap:8px;align-items:center;flex:0 0 auto}
 .task .act a,.task .act button{font-size:12px;font-weight:700;color:var(--brand);background:none;border:0;cursor:pointer;font-family:inherit;text-decoration:none;padding:0}
 .task .act button.x{color:var(--muted)}
-.task input[type=checkbox]{margin-top:3px;width:16px;height:16px;flex:0 0 auto}
+.task input[type=checkbox]{margin-top:1px;width:20px;height:20px;flex:0 0 auto;cursor:pointer;accent-color:var(--ok)}
 .addf{display:flex;gap:8px;flex-wrap:wrap}
 .addf input[type=text]{flex:1 1 220px;min-width:0;font-family:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px}
 .addf input[type=date]{font-family:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px}
@@ -182,9 +182,12 @@ function render(){
 }
 
 /* ---------- PRIORITAS ---------- */
+const JUST_DONE=new Set();
 async function tugasAksi(aksi,id,data){
+  const prev=JSON.stringify(DATA.tugas||[]);
+  if(aksi==='selesai'||aksi==='buka'){const t=(DATA.tugas||[]).find(x=>x.id===id);if(t){t.status=aksi==='selesai'?'done':'todo';t.selesai_at=aksi==='selesai'?new Date().toISOString():null}if(aksi==='selesai')JUST_DONE.add(id);else JUST_DONE.delete(id);render()}
   try{const r=await fetch(SB+'/rest/v1/rpc/aioc_admin_tugas',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,p_aksi:aksi,p_id:id||null,p_data:data||null})});
-    if(!r.ok)throw 0;DATA.tugas=await r.json();render()}catch(e){alert('Gagal menyimpan. Coba lagi.')}
+    if(r.status===400){const j=await r.json().catch(()=>({}));if(/akses/.test(j.message||'')){DATA.tugas=JSON.parse(prev);try{localStorage.removeItem('aioc_admin')}catch(e){}token=null;return login('Sesi habis, masuk lagi lalu ulangi.')}}if(!r.ok)throw 0;DATA.tugas=await r.json();render()}catch(e){DATA.tugas=JSON.parse(prev);render();alert('Gagal menyimpan. Cek koneksi lalu coba lagi.')}
 }
 const hariKe=t=>{if(!t)return null;return Math.round((new Date(t+'T00:00:00')-new Date(tglWIB(Date.now())+'T00:00:00'))/864e5)};
 function tenggatTag(t){const h=hariKe(t);if(h===null)return null;const lb=h<0?'lewat '+(-h)+' hari':h===0?'hari ini':h===1?'besok':new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});return el('span','tag'+(h<0?' late':h<=1?' soon':''),'⏰ '+lb)}
@@ -206,31 +209,32 @@ function taskRow(x,manual){
   const r=el('div','task');
   if(manual){const cb=el('input');cb.type='checkbox';cb.checked=x.status==='done';cb.title='Tandai selesai';cb.onchange=()=>tugasAksi(cb.checked?'selesai':'buka',x.id);r.append(cb)}
   else{const d=el('span','dot');d.style.background='var(--brand)';r.append(d)}
-  const tx=el('div','tx');const t=el('b',null,manual?x.judul:x.t);if(manual&&x.status==='done')t.style.cssText='text-decoration:line-through;color:var(--muted)';tx.append(t);
+  const tx=el('div','tx');const t=el('b',null,manual?x.judul:x.t);if(manual){t.style.cursor='pointer';t.onclick=()=>tugasAksi(x.status==='done'?'buka':'selesai',x.id)}if(manual&&x.status==='done')t.style.cssText='text-decoration:line-through;color:var(--muted)';tx.append(t);
   if(manual&&x.detail)tx.append(info(x.detail));
   const meta=el('div','meta');if(!manual)meta.append(el('span','tag auto','otomatis'));const kat=manual?x.kategori:x.k;if(kat)meta.append(el('span','tag',kat));if(manual){const tg=tenggatTag(x.tenggat);if(tg&&x.status!=='done')meta.append(tg)}
   tx.append(meta);r.append(tx);
   const act=el('div','act');
   if(!manual&&x.link){const a=el('a',null,x.lab||'buka');a.href=x.link;a.target='_blank';a.rel='noopener';act.append(a)}
+  if(manual&&x.status==='done'&&JUST_DONE.has(x.id)){const u=el('button',null,'batal');u.onclick=()=>tugasAksi('buka',x.id);act.append(u)}
   if(manual&&x.status!=='done'){const sw=el('button',null,x.prioritas==='urgent'?'↓ kuning':'↑ merah');sw.title='Pindah prioritas';sw.onclick=()=>tugasAksi('prioritas',x.id);const del=el('button','x','×');del.title='Hapus';del.setAttribute('aria-label','Hapus tugas');del.onclick=()=>{if(confirm('Hapus tugas ini?'))tugasAksi('hapus',x.id)};act.append(sw,del)}
   r.append(act);return r;
 }
 function viewPrioritas(){
-  const T=DATA.tugas||[];const open=T.filter(t=>t.status==='todo'),done=T.filter(t=>t.status==='done');
-  const isUrg=t=>t.prioritas==='urgent'||(t.tenggat&&hariKe(t.tenggat)<=1);
+  const T=DATA.tugas||[];const open=T.filter(t=>t.status==='todo'||JUST_DONE.has(t.id)),done=T.filter(t=>t.status==='done'&&!JUST_DONE.has(t.id));
+  const isUrg=t=>t.prioritas==='urgent'||(t.status!=='done'&&t.tenggat&&hariKe(t.tenggat)<=1);
   const{U,P}=autoTasks();
   const mU=open.filter(isUrg).sort((a,b)=>(a.tenggat||'9')<(b.tenggat||'9')?-1:1),mP=open.filter(t=>!isUrg(t)).sort((a,b)=>(a.tenggat||'9')<(b.tenggat||'9')?-1:1);
   sec('Prioritas',null,'🔴 Urgent = harus dikerjakan sekarang (tenggat ≤ besok ikut naik ke sini otomatis). 🟡 Penting = untuk growth, tidak harus hari ini. Item "otomatis" muncul sendiri dari data live dan hilang kalau sudah beres.');
-  app.append(statRow([[mU.length+U.length,'🔴 urgent',mU.length+U.length>0],[mP.length+P.length,'🟡 penting untuk growth'],[done.length,'✅ selesai 14 hari terakhir']]));
+  const nU=mU.filter(t=>t.status!=='done').length+U.length,nP=mP.filter(t=>t.status!=='done').length+P.length,nD=T.filter(t=>t.status==='done').length;app.append(statRow([[nU,'🔴 urgent',nU>0],[nP,'🟡 penting untuk growth'],[nD,'✅ selesai 14 hari terakhir']]));
   const add=card();const f=el('form','addf');const ti=el('input');ti.type='text';ti.placeholder='Tambah tugas…';ti.maxLength=300;ti.setAttribute('aria-label','Judul tugas');
   const sp=el('select');[['urgent','🔴 Urgent'],['penting','🟡 Penting']].forEach(([v,l])=>{const o=el('option',null,l);o.value=v;sp.append(o)});sp.value='penting';sp.setAttribute('aria-label','Prioritas');
   const dt=el('input');dt.type='date';dt.setAttribute('aria-label','Tenggat');const bt=el('button',null,'Tambah');bt.type='submit';
   f.onsubmit=e=>{e.preventDefault();if(!ti.value.trim())return;tugasAksi('tambah',null,{judul:ti.value.trim(),prioritas:sp.value,tenggat:dt.value||''})};f.append(ti,sp,dt,bt);add.append(f);app.append(add);
   const g=el('div','grid2');
-  const cu=card('🔴 Urgent ('+(mU.length+U.length)+')');cu.classList.add('pr-col','red');
+  const cu=card('🔴 Urgent ('+nU+')');cu.classList.add('pr-col','red');
   if(!mU.length&&!U.length)cu.append(el('div','empty','Tidak ada yang urgent 🎉'));
   mU.forEach(t=>cu.append(taskRow(t,true)));U.forEach(t=>cu.append(taskRow(t,false)));
-  const cp=card('🟡 Penting untuk growth ('+(mP.length+P.length)+')');cp.classList.add('pr-col','yel');
+  const cp=card('🟡 Penting untuk growth ('+nP+')');cp.classList.add('pr-col','yel');
   if(!mP.length&&!P.length)cp.append(el('div','empty','Kosong.'));
   mP.forEach(t=>cp.append(taskRow(t,true)));P.forEach(t=>cp.append(taskRow(t,false)));
   g.append(cu,cp);app.append(g);
