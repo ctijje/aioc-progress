@@ -105,6 +105,15 @@ function render(d){
   const bl=el('div','barlabel');const a=el('span');a.append('Level kamu: ',el('b',null,lvl+' / 7'));bl.append(a,el('span',null,lvl>=7?'🏆 Tuntas!':'Berikutnya: '+STAGES[next][0]));hero.append(bl);
   if(d.hari_ke>0&&lvl<Math.min(d.hari_ke,7)-1)hero.append(el('div','note','Santai, kamu masih bisa kejar. Yang penting workflow kamu jadi sebelum Demo Day 💪'));
   app.append(hero);
+  // materi
+  if(d.materi_url){
+    const mc=el('div','card');mc.append(el('h2',null,'📚 Materi challenge'));
+    mc.append(el('div','sub','Slide, rekaman, dan template ada di Google Drive. Buka dengan akun Google yang emailnya sama dengan email saat daftar'+(d.email_samar?' ('+d.email_samar+')':'')+'.'));
+    const a=el('a','btn','Buka folder materi');a.href=d.materi_url;a.target='_blank';a.rel='noopener';a.style.cssText='display:block;text-align:center;text-decoration:none;margin-top:12px';
+    mc.append(a,el('div','sub','Nggak bisa buka? Chat Agent Tije: "Halo Agent, aku nggak bisa akses materi" + email Google yang kamu pakai.'));
+    mc.lastChild.style.marginTop='8px';mc.lastChild.style.fontSize='12px';
+    app.append(mc);
+  }
   // transformation
   const tr=el('div','card');tr.append(el('h2',null,'Perjalanan workflow kamu'));
   const f=el('div','flow');
