@@ -98,9 +98,9 @@ function render(){
   const st=el('div','stats');
   const running=list.filter(p=>{const b=bmap[p.batch];return b&&b.hari_ke>=1&&b.hari_ke<=8});
   const diam=list.filter(p=>{const b=bmap[p.batch];const h=hariSejak(p.aktif_terakhir);return b&&b.hari_ke>=1&&b.hari_ke<=8&&(h===null||h>=DIAM_HARI)});
-  const avg=list.length?(list.reduce((a,p)=>a+(p.level||0),0)/list.length).toFixed(1):'0';
+  const aktif=list.filter(p=>(p.level||0)>0||p.aktif_terakhir);const avg=aktif.length?(aktif.reduce((a,p)=>a+(p.level||0),0)/aktif.length).toFixed(1):'0';const belum=list.length-aktif.length;
   const tuntas=list.filter(p=>(p.level||0)>=6).length;
-  [[list.length,'peserta'],[avg+' / 7','rata-rata level'],[tuntas+' ('+(list.length?Math.round(tuntas/list.length*100):0)+'%)','sampai Working Workflow'],[diam.length,'diam ≥'+DIAM_HARI+' hari (batch berjalan)']]
+  [[list.length,'peserta'+(belum?' · '+belum+' belum mulai':'')],[avg+' / 7','rata-rata level (yang aktif saja)'],[tuntas+' ('+(list.length?Math.round(tuntas/list.length*100):0)+'%)','sampai Working Workflow'],[diam.length,'diam ≥'+DIAM_HARI+' hari (batch berjalan)']]
    .forEach(([v,l])=>{const c=el('div','stat');c.append(el('b',null,String(v)),el('span',null,l));st.append(c)});
   app.append(st);
   const grid=el('div','grid');

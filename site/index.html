@@ -53,6 +53,10 @@ h2{font-size:16px;margin:0 0 12px}
 .copy button{border:0;border-radius:8px;padding:8px 12px;font-weight:700;background:var(--brand);color:#fff;cursor:pointer;font-family:inherit}
 .note{font-size:13px;background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin-top:12px}
 .center{text-align:center;padding:60px 16px;color:var(--muted)}
+img.kartu{width:100%;border-radius:12px;margin:12px 0;border:1px solid var(--line);display:block}
+.acts{display:flex;gap:8px}
+.btn{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700;font-family:inherit;font-size:14px;cursor:pointer;background:var(--brand);color:#fff}
+.btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 footer{text-align:center;font-size:12px;color:var(--muted);margin-top:18px}
 </style>
 </head>
@@ -107,7 +111,28 @@ function render(d){
   const b1=el('div','box');b1.append(el('small',null,'Awal · waktu daftar'),document.createTextNode(cut(d.tugas_awal||'-',220)));
   const b2=el('div','box'+(lvl<7?' now':''));b2.append(el('small',null,'Workflow fokus · Hari 1'),document.createTextNode(d.workflow_fokus?cut(d.workflow_fokus,220):'Belum dikonfirmasi. Balas Agent Tije: "Halo Agent, workflow aku: …"'));
   const b3=el('div','box goal');b3.append(el('small',null,'Hari 7 · tujuan akhir'),document.createTextNode('Workflow yang jalan + studi kasus Sebelum → Workflow → Sesudah (dengan angka), siap dipasang di LinkedIn atau CV.'));
-  f.append(b1,el('div','arrow','↓'),b2,el('div','arrow','↓'),b3);tr.append(f);app.append(tr);
+  f.append(b1,el('div','arrow','↓'),b2,el('div','arrow','↓'),b3);tr.append(f);
+  // kartu workflow
+  if(d.kartu&&d.kartu.langkah&&d.kartu.langkah.length>=2){
+    const kc=el('div','card');kc.append(el('h2',null,'🎉 Kartu Workflow kamu'));
+    kc.append(el('div','sub','Download atau bagikan ke Instagram / LinkedIn. Jangan lupa tag @chairunisatije ✨'));
+    const img=el('img','kartu');img.alt='Kartu workflow '+d.kartu.judul;kc.append(img);
+    const acts=el('div','acts');const dl=el('button','btn',' ⬇️ Download PNG');const sh=el('button','btn ghost','📤 Bagikan');acts.append(dl,sh);kc.append(acts);
+    const fname='workflow-'+(d.panggilan||'aku').toLowerCase().replace(/[^a-z0-9]/g,'')+'.png';
+    drawKartu(d).then(cv=>{
+      img.src=cv.toDataURL('image/png');
+      dl.onclick=()=>{const a=document.createElement('a');a.href=img.src;a.download=fname;document.body.append(a);a.click();a.remove()};
+      sh.onclick=()=>cv.toBlob(async b=>{const file=new File([b],fname,{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:d.kartu.judul,text:'Workflow AI yang aku bangun di AI Operator Challenge @chairunisatije'})}catch(e){}}
+        else dl.onclick()});
+    });
+    app.append(kc);
+  } else if(lvl>=5){
+    const kc=el('div','card');kc.append(el('h2',null,'🎁 Buka Kartu Workflow kamu'));
+    kc.append(el('div','sub','Workflow kamu hampir jadi! Minta Agent Tije bantu susun kartunya: "Halo Agent, bantu bikin kartu workflow aku". Kartunya bisa di-download dan dibagikan ke sosmed.'));
+    app.append(kc);
+  }
+  app.append(tr);
   // path
   const pc=el('div','card');pc.append(el('h2',null,'Peta 7 hari'));
   const path=el('div','path');
@@ -135,6 +160,38 @@ function render(d){
     bt.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{bt.textContent='Tersalin ✓';setTimeout(()=>bt.textContent='Salin',1500)})};cp.append(sp,bt);c.append(cp)}
   app.append(c);
   app.append(el('footer',null,'Progres diperbarui otomatis setiap kamu setor misi ke Agent Tije 🤖'));
+}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function fit(c,txt,font,size,minSize,maxW){let s=size;c.font=font.replace('{s}',s);while(c.measureText(txt).width>maxW&&s>minSize){s-=1;c.font=font.replace('{s}',s)}
+  if(c.measureText(txt).width>maxW){while(txt.length>4&&c.measureText(txt+'…').width>maxW)txt=txt.slice(0,-1);txt+='…'}return txt}
+async function drawKartu(d){
+  try{await Promise.all(['800 60px "Plus Jakarta Sans"','600 30px "Plus Jakarta Sans"','400 26px "Plus Jakarta Sans"'].map(f=>document.fonts.load(f)))}catch(e){}
+  const K=d.kartu, steps=K.langkah.slice(0,8), lp=K.loop&&K.loop.dari&&K.loop.ke&&K.loop.dari<=steps.length&&K.loop.ke<=steps.length&&K.loop.dari!==K.loop.ke?K.loop:null;
+  const W=1080, PH=136, GAP=64, TOP=K.sub?300:240, X0=64, X1=lp?850:W-64, PW=X1-X0;
+  const H=TOP+steps.length*PH+(steps.length-1)*GAP+190;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const NAVY='#222A3F', PEACH='#F4B48C', ORANGE='#DD7A45', JK='"Plus Jakarta Sans", system-ui, sans-serif';
+  c.fillStyle='#FFFDFB';c.fillRect(0,0,W,H);
+  const g=c.createRadialGradient(W,H,0,W,H,Math.max(W,H)*.75);g.addColorStop(0,'rgba(240,160,120,.55)');g.addColorStop(.45,'rgba(248,205,180,.25)');g.addColorStop(1,'rgba(255,253,251,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+  const cx=(X0+X1)/2;c.textAlign='center';c.textBaseline='alphabetic';
+  c.fillStyle=NAVY;const t=fit(c,K.judul,'800 {s}px '+JK,64,40,W-120);c.fillText(t,lp?cx+40:cx,150);
+  if(K.sub){c.fillStyle=ORANGE;const s=fit(c,K.sub,'italic {s}px Georgia, "Times New Roman", serif',36,24,W-140);c.fillText(s,lp?cx+40:cx,210)}
+  const ys=steps.map((_,i)=>TOP+i*(PH+GAP));
+  steps.forEach((s,i)=>{const y=ys[i];c.fillStyle=NAVY;rr(c,X0,y,PW,PH,PH/2);c.fill();
+    c.fillStyle='#fff';const h=fit(c,(i+1)+'. '+s.judul,'800 {s}px '+JK,46,28,PW-120);c.fillText(h,cx,y+(s.detail?62:82));
+    if(s.detail){c.fillStyle=PEACH;const dd=fit(c,s.detail,'500 {s}px '+JK,28,20,PW-110);c.fillText(dd,cx,y+106)}
+    if(i<steps.length-1){const ay=y+PH+12;c.strokeStyle=ORANGE;c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(cx,ay);c.lineTo(cx,ay+GAP-24);c.moveTo(cx-14,ay+GAP-38);c.lineTo(cx,ay+GAP-24);c.lineTo(cx+14,ay+GAP-38);c.stroke()}
+  });
+  if(lp){const yf=ys[lp.dari-1]+PH/2, yt=ys[lp.ke-1]+PH/2, xr=X1+110, xs=X1+14;
+    c.strokeStyle=ORANGE;c.lineWidth=5;c.setLineDash([18,14]);c.beginPath();c.moveTo(xs,yf);c.lineTo(xr-24,yf);c.quadraticCurveTo(xr,yf,xr,yf+(yt<yf?-24:24));c.lineTo(xr,yt+(yt<yf?24:-24));c.quadraticCurveTo(xr,yt,xr-24,yt);c.lineTo(xs+40,yt);c.stroke();c.setLineDash([]);
+    c.fillStyle=ORANGE;c.beginPath();c.moveTo(xs,yt);c.lineTo(xs+44,yt-20);c.lineTo(xs+44,yt+20);c.closePath();c.fill();
+    if(lp.teks){c.save();c.translate(xr+52,(yf+yt)/2);c.rotate(-Math.PI/2);c.textAlign='center';const lt=fit(c,lp.teks,'italic {s}px Georgia, serif',32,20,Math.abs(yf-yt)+PH);c.fillText(lt,0,10);c.restore()}
+  }
+  const fy=H-70;c.strokeStyle='rgba(34,42,63,.15)';c.lineWidth=2;c.beginPath();c.moveTo(64,fy-50);c.lineTo(W-64,fy-50);c.stroke();
+  c.textAlign='left';c.fillStyle=NAVY;c.font='700 28px '+JK;c.fillText('Workflow by '+(d.panggilan||''),64,fy);
+  c.fillStyle='#6b7385';c.font='400 22px '+JK;c.fillText('AI Operator Challenge · '+(d.batch||''),64,fy+34);
+  c.textAlign='right';c.fillStyle=ORANGE;c.font='700 26px '+JK;c.fillText('@chairunisatije',W-64,fy+16);
+  return cv;
 }
 load();
 </script>
