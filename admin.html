@@ -61,6 +61,7 @@ h2{font-size:15px;margin:0 0 12px}
 <script>
 const SB='https://mlbxuuhjfjmmuqvuifmn.supabase.co', KEY='sb_publishable_5qNjt5PbrO9vR9_VWnFieQ_lsbnNUVC';
 const STAGES=['Kickoff','Fondasi','Setting & Experiment','Testing','Evaluate','Improve','Working Workflow','Portfolio & Demo'];
+const PESERTA='https://aioperator.chairunnisairianto.com/';
 const MAXCHIP=24, DIAM_HARI=2;
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const app=document.getElementById('app');
@@ -116,7 +117,7 @@ function render(){
       const h=hariSejak(p.aktif_terakhir);const b=bmap[p.batch];
       const isDiam=b&&b.hari_ke>=1&&b.hari_ke<=8&&(h===null||h>=DIAM_HARI);
       const a=el('a','chip '+(p.status_terakhir||'')+(isDiam?' diam':'')+(q&&p.nama.toLowerCase().includes(q)?' hit':''),p.panggilan+' ('+bnum(p.batch)+')');
-      a.href='index.html?k='+p.token;a.target='_blank';a.rel='noopener';
+      a.href=PESERTA+p.slug;a.target='_blank';a.rel='noopener';
       a.title=p.nama+'\nWorkflow: '+(p.workflow||'-')+(p.dikonfirmasi?'':' (belum dikonfirmasi)')+'\nChat: '+p.jumlah_chat+' · aktif terakhir: '+(h===null?'belum pernah':h+' hari lalu');
       chips.append(a);
     });
@@ -137,7 +138,7 @@ function render(){
     else if((p.level||0)<Math.min(7,b.hari_ke)-2)items.push([p,'Tertinggal: level '+(p.level||0)+', kalender hari '+b.hari_ke]);
   });
   if(!items.length)at.append(el('div','empty','Aman, tidak ada yang perlu dikejar 🎉'));
-  items.forEach(([p,why])=>{const r=el('div','alert');const a=el('a',null,p.panggilan+' ('+bnum(p.batch)+')');a.href='index.html?k='+p.token;a.target='_blank';r.append(a,el('span',null,why));at.append(r)});
+  items.forEach(([p,why])=>{const r=el('div','alert');const a=el('a',null,p.panggilan+' ('+bnum(p.batch)+')');a.href=PESERTA+p.slug;a.target='_blank';r.append(a,el('span',null,why));at.append(r)});
   grid.append(lad,at);app.append(grid);
 }
 load();setInterval(()=>DATA&&load(),120000);

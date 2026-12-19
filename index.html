@@ -76,10 +76,12 @@ const clean=s=>(s||'').replace(/^\[dicatat ulang dari chat\]\s*/,'').replace(/^h
 const cut=(s,n)=>s.length>n?s.slice(0,n).trim()+'…':s;
 const app=document.getElementById('app');
 const k=new URLSearchParams(location.search).get('k');
+const slug=decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g,'').replace(/\.html$/,'')).replace(/^index$/,'');
 async function load(){
-  if(!k){app.innerHTML='';app.append(el('div','center','Link ini belum lengkap. Minta link progres kamu ke Agent Tije: ketik "Halo Agent, progress aku".'));return}
+  if(!k&&!slug){app.innerHTML='';app.append(el('div','center','Link ini belum lengkap. Minta link progres kamu ke Agent Tije: ketik "Halo Agent, progress aku".'));return}
   try{
-    const r=await fetch(SB+'/rest/v1/rpc/aioc_peserta_progres',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:k})});
+    const r=k?await fetch(SB+'/rest/v1/rpc/aioc_peserta_progres',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:k})})
+           :await fetch(SB+'/rest/v1/rpc/aioc_peserta_progres_slug',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_slug:slug})});
     const d=await r.json();
     if(!r.ok||!d)throw 0;
     render(d);
