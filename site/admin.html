@@ -107,6 +107,25 @@ ul.clean,ol.clean{margin:0;padding-left:18px}ul.clean li,ol.clean li{margin:6px 
 .ib{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 2px;font-family:inherit;line-height:1}
 .ib:hover,.ib:focus-visible{color:var(--brand)}
 .pop{position:absolute;z-index:30;left:50%;transform:translateX(-50%);top:20px;width:270px;max-width:78vw;background:var(--ink);color:var(--bg);font-size:12px;font-weight:400;line-height:1.5;padding:10px 12px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);text-transform:none;letter-spacing:0;text-align:left;white-space:normal}
+.pr-col{border-top:4px solid var(--line)}
+.pr-col.red{border-top-color:var(--bad)}.pr-col.yel{border-top-color:#eab308}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task .dot{flex:0 0 10px;height:10px;border-radius:50%;margin-top:5px}
+.task .tx{flex:1;min-width:0;font-size:14px}
+.task .tx b{font-weight:700}
+.task .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:11px}
+.tag{border-radius:99px;padding:1px 8px;background:var(--grey-soft);color:var(--muted);font-weight:700}
+.tag.late{background:var(--bad-soft);color:var(--bad)}.tag.soon{background:var(--warn-soft);color:var(--warn)}.tag.auto{background:var(--brand-soft);color:var(--brand)}
+.task .act{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.task .act a,.task .act button{font-size:12px;font-weight:700;color:var(--brand);background:none;border:0;cursor:pointer;font-family:inherit;text-decoration:none;padding:0}
+.task .act button.x{color:var(--muted)}
+.task input[type=checkbox]{margin-top:3px;width:16px;height:16px;flex:0 0 auto}
+.addf{display:flex;gap:8px;flex-wrap:wrap}
+.addf input[type=text]{flex:1 1 220px;min-width:0;font-family:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px}
+.addf input[type=date]{font-family:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px}
+.addf button{font-family:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 16px;background:var(--brand);color:#fff;cursor:pointer}
+details summary{cursor:pointer;font-weight:700;font-size:14px}
 .insight{border-left:3px solid var(--brand);background:var(--grey-soft);border-radius:0 10px 10px 0;padding:10px 12px;margin:8px 0;font-size:14px}
 </style>
 </head>
@@ -125,8 +144,8 @@ let token=(location.hash.match(/t=([a-f0-9]+)/)||[])[1];
 try{if(token){localStorage.setItem('aioc_admin',token);history.replaceState(null,'',location.pathname)}else token=localStorage.getItem('aioc_admin')}catch(e){}
 try{const t0=+localStorage.getItem('aioc_admin_t')||0;if(Date.now()-t0>7*864e5){localStorage.removeItem('aioc_admin');if(!location.hash)token=null}localStorage.setItem('aioc_admin_t',String(Date.now()))}catch(e){}
 let DATA=null, tab='semua', q='', expanded={}, SORT='level', REKAP_I=0, LAP_I=0;
-let VIEW=ls.get('aioc_view2','hari');
-const VIEWS=[['hari','Hari ini'],['peserta','Peserta'],['funnel','Funnel & Metrics'],['rekap','Rekap mingguan'],['leads','Leads']];
+let VIEW=ls.get('aioc_view3','prioritas');
+const VIEWS=[['prioritas','🎯 Prioritas'],['hari','Hari ini'],['peserta','Peserta'],['funnel','Funnel & Metrics'],['rekap','Rekap mingguan'],['leads','Leads']];
 function login(msg){
   app.innerHTML='';const box=el('div','login');box.append(el('h1',null,'Admin AI Operator'),el('div','sub',msg||'Masukkan password admin.'));
   const inp=el('input');inp.placeholder='password admin';inp.type='password';inp.onkeydown=e=>{if(e.key==='Enter')b.click()};const b=el('button',null,'Masuk');
@@ -158,8 +177,64 @@ function render(){
   left.append(el('h1',null,'Admin AI Operator'),el('div','sub','Data live '+DATA.waktu+' WIB · refresh otomatis tiap 2 menit'));
   const lo=el('button','btn-s','Keluar');lo.onclick=()=>{try{localStorage.removeItem('aioc_admin')}catch(e){}token=null;DATA=null;login('Kamu sudah keluar.')};
   row.append(left,lo);top.append(row);
-  const nav=el('div','nav');VIEWS.forEach(([v,l])=>{const b=el('button',v===VIEW?'on':'',l);b.onclick=()=>{VIEW=v;ls.set('aioc_view2',v);render();window.scrollTo(0,0)};nav.append(b)});top.append(nav);app.append(top);
-  ({hari:viewHari,peserta:viewPeserta,funnel:viewFunnel,rekap:viewRekap,leads:viewLeads}[VIEW]||viewHari)();
+  const nav=el('div','nav');VIEWS.forEach(([v,l])=>{const b=el('button',v===VIEW?'on':'',l);b.onclick=()=>{VIEW=v;ls.set('aioc_view3',v);render();window.scrollTo(0,0)};nav.append(b)});top.append(nav);app.append(top);
+  ({prioritas:viewPrioritas,hari:viewHari,peserta:viewPeserta,funnel:viewFunnel,rekap:viewRekap,leads:viewLeads}[VIEW]||viewHari)();
+}
+
+/* ---------- PRIORITAS ---------- */
+async function tugasAksi(aksi,id,data){
+  try{const r=await fetch(SB+'/rest/v1/rpc/aioc_admin_tugas',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,p_aksi:aksi,p_id:id||null,p_data:data||null})});
+    if(!r.ok)throw 0;DATA.tugas=await r.json();render()}catch(e){alert('Gagal menyimpan. Coba lagi.')}
+}
+const hariKe=t=>{if(!t)return null;return Math.round((new Date(t+'T00:00:00')-new Date(tglWIB(Date.now())+'T00:00:00'))/864e5)};
+function tenggatTag(t){const h=hariKe(t);if(h===null)return null;const lb=h<0?'lewat '+(-h)+' hari':h===0?'hari ini':h===1?'besok':new Date(t+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});return el('span','tag'+(h<0?' late':h<=1?' soon':''),'⏰ '+lb)}
+function autoTasks(){
+  const{bmap,all}=ctx();const U=[],P=[];
+  all.forEach(p=>{const b=bmap[p.batch];if(!b||b.hari_ke<0||b.hari_ke>8)return;const h=hariSejak(p.aktif_terakhir);const nm=p.panggilan+' (B'+bnum(p.batch)+')';const link=PESERTA+p.slug;
+    if(p.status_terakhir==='stuck')U.push({t:'Bantu '+nm+': stuck di laporan terakhir',k:'Peserta',link,lab:'buka'});
+    else if(b.hari_ke>=1&&(h===null||h>=DIAM_HARI))U.push({t:'Japri personal '+nm+': '+(h===null?'belum pernah chat Agent Tije':'diam '+h+' hari'),k:'Peserta',link,lab:'buka'});
+    else if(b.hari_ke>=1&&b.hari_ke<=3&&!p.dikonfirmasi)P.push({t:'Pastikan workflow '+nm+' dikonfirmasi',k:'Peserta',link,lab:'buka'});
+    if(b.hari_ke<=2&&p.assess_pre==null)P.push({t:nm+' belum isi assessment awal',k:'Peserta',link,lab:'buka'});});
+  (DATA.belum_bayar||[]).forEach(r=>U.push({t:r.nama+' (B'+bnum(r.batch)+') isi form tapi belum lunas',k:'Penjualan',link:'https://wa.me/'+r.nomor,lab:'chat WA'}));
+  (DATA.prospek||[]).filter(p=>!p.daftar&&hariSejak(p.created_at)<=3).forEach(p=>U.push({t:'Follow up prospek '+(p.nama||maskNo(p.nomor))+(p.jawaban?': '+String(p.jawaban).slice(0,60):''),k:'Penjualan',link:'https://wa.me/'+p.nomor,lab:'chat WA'}));
+  (DATA.lead_magnet||[]).filter(l=>!l.sudah_daftar).forEach(l=>P.push({t:'Tawarkan batch berikutnya ke '+(l.nama||'pengisi quiz')+' ('+l.level+(l.bidang?', '+l.bidang:'')+')',k:'Penjualan',link:'https://wa.me/'+l.nomor,lab:'chat WA'}));
+  const rk=(DATA.rekap||[])[0];if(rk){(rk.data.aksi||[]).filter(a=>a.jenis==='eskalasi').forEach(a=>U.push({t:a.teks,k:'Agent Tije'}))}
+  (DATA.batch||[]).forEach(b=>{if(b.hari_ke===-1)U.push({t:b.nama+' kickoff besok: cek grup, Zoom, folder materi',k:'Operasional'});if(b.hari_ke===0)U.push({t:b.nama+' kickoff hari ini 19.30',k:'Operasional'})});
+  return{U,P};
+}
+function taskRow(x,manual){
+  const r=el('div','task');
+  if(manual){const cb=el('input');cb.type='checkbox';cb.checked=x.status==='done';cb.title='Tandai selesai';cb.onchange=()=>tugasAksi(cb.checked?'selesai':'buka',x.id);r.append(cb)}
+  else{const d=el('span','dot');d.style.background='var(--brand)';r.append(d)}
+  const tx=el('div','tx');const t=el('b',null,manual?x.judul:x.t);if(manual&&x.status==='done')t.style.cssText='text-decoration:line-through;color:var(--muted)';tx.append(t);
+  if(manual&&x.detail)tx.append(info(x.detail));
+  const meta=el('div','meta');if(!manual)meta.append(el('span','tag auto','otomatis'));const kat=manual?x.kategori:x.k;if(kat)meta.append(el('span','tag',kat));if(manual){const tg=tenggatTag(x.tenggat);if(tg&&x.status!=='done')meta.append(tg)}
+  tx.append(meta);r.append(tx);
+  const act=el('div','act');
+  if(!manual&&x.link){const a=el('a',null,x.lab||'buka');a.href=x.link;a.target='_blank';a.rel='noopener';act.append(a)}
+  if(manual&&x.status!=='done'){const sw=el('button',null,x.prioritas==='urgent'?'↓ kuning':'↑ merah');sw.title='Pindah prioritas';sw.onclick=()=>tugasAksi('prioritas',x.id);const del=el('button','x','×');del.title='Hapus';del.setAttribute('aria-label','Hapus tugas');del.onclick=()=>{if(confirm('Hapus tugas ini?'))tugasAksi('hapus',x.id)};act.append(sw,del)}
+  r.append(act);return r;
+}
+function viewPrioritas(){
+  const T=DATA.tugas||[];const open=T.filter(t=>t.status==='todo'),done=T.filter(t=>t.status==='done');
+  const isUrg=t=>t.prioritas==='urgent'||(t.tenggat&&hariKe(t.tenggat)<=1);
+  const{U,P}=autoTasks();
+  const mU=open.filter(isUrg).sort((a,b)=>(a.tenggat||'9')<(b.tenggat||'9')?-1:1),mP=open.filter(t=>!isUrg(t)).sort((a,b)=>(a.tenggat||'9')<(b.tenggat||'9')?-1:1);
+  sec('Prioritas',null,'🔴 Urgent = harus dikerjakan sekarang (tenggat ≤ besok ikut naik ke sini otomatis). 🟡 Penting = untuk growth, tidak harus hari ini. Item "otomatis" muncul sendiri dari data live dan hilang kalau sudah beres.');
+  app.append(statRow([[mU.length+U.length,'🔴 urgent',mU.length+U.length>0],[mP.length+P.length,'🟡 penting untuk growth'],[done.length,'✅ selesai 14 hari terakhir']]));
+  const add=card();const f=el('form','addf');const ti=el('input');ti.type='text';ti.placeholder='Tambah tugas…';ti.maxLength=300;ti.setAttribute('aria-label','Judul tugas');
+  const sp=el('select');[['urgent','🔴 Urgent'],['penting','🟡 Penting']].forEach(([v,l])=>{const o=el('option',null,l);o.value=v;sp.append(o)});sp.value='penting';sp.setAttribute('aria-label','Prioritas');
+  const dt=el('input');dt.type='date';dt.setAttribute('aria-label','Tenggat');const bt=el('button',null,'Tambah');bt.type='submit';
+  f.onsubmit=e=>{e.preventDefault();if(!ti.value.trim())return;tugasAksi('tambah',null,{judul:ti.value.trim(),prioritas:sp.value,tenggat:dt.value||''})};f.append(ti,sp,dt,bt);add.append(f);app.append(add);
+  const g=el('div','grid2');
+  const cu=card('🔴 Urgent ('+(mU.length+U.length)+')');cu.classList.add('pr-col','red');
+  if(!mU.length&&!U.length)cu.append(el('div','empty','Tidak ada yang urgent 🎉'));
+  mU.forEach(t=>cu.append(taskRow(t,true)));U.forEach(t=>cu.append(taskRow(t,false)));
+  const cp=card('🟡 Penting untuk growth ('+(mP.length+P.length)+')');cp.classList.add('pr-col','yel');
+  if(!mP.length&&!P.length)cp.append(el('div','empty','Kosong.'));
+  mP.forEach(t=>cp.append(taskRow(t,true)));P.forEach(t=>cp.append(taskRow(t,false)));
+  g.append(cu,cp);app.append(g);
+  if(done.length){const dc=card();const det=el('details');det.append(el('summary',null,'✅ Selesai ('+done.length+')'));done.forEach(t=>det.append(taskRow(t,true)));dc.append(det);dc.style.marginTop='14px';app.append(dc)}
 }
 
 /* ---------- HARI INI ---------- */
