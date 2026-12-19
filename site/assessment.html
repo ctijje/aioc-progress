@@ -160,11 +160,28 @@ const LEVELS = [
 const levelOf = s => [...LEVELS].reverse().find(l => s >= l.min);
 const dimScore = (ans, d) => d.qs.reduce((a, i) => a + (ans[i] || 0), 0);
 const EXPLAIN = [
-  'Apa bedanya pakai AI biasa dengan menjalankan AI sebagai workflow?',
-  'Supaya hasil AI sesuai kebutuhanmu, apa saja yang perlu kamu siapkan sebelum mulai?',
-  'Kalau hasil AI meleset, apa yang kamu lakukan, dan kenapa?',
-  'Bagaimana kamu tahu hasil AI sudah bagus dan aman dipakai?'
+  { q: 'Apa bedanya pakai AI biasa dengan workflow AI?', show: [2, 0, 3, 1], o: [
+    'Sama saja, yang penting prompt-nya bagus',
+    'Workflow artinya pakai beberapa tool AI sekaligus',
+    'Workflow artinya ada langkah tetap, AI bantu di beberapa langkah',
+    'Workflow artinya alur tetap dari input sampai output, dengan konteks dan instruksi tersimpan, plus cek manusia di langkah penting'] },
+  { q: 'Supaya hasil AI sesuai kebutuhan, yang paling penting disiapkan sebelum mulai adalah…', show: [1, 3, 0, 2], o: [
+    'Tool AI yang paling canggih atau berbayar',
+    'Prompt yang panjang dan detail',
+    'Contoh hasil yang diinginkan',
+    'Role, konteks (audiens, aturan, contoh), dan instruksi tetap yang disimpan di Project'] },
+  { q: 'Kalau hasil AI meleset, langkah terbaik adalah…', show: [3, 1, 2, 0], o: [
+    'Ganti ke tool AI lain',
+    'Regenerate sampai dapat yang bagus',
+    'Tulis ulang prompt dari awal',
+    'Cari di langkah mana melesetnya, lalu perbaiki konteks atau instruksi di langkah itu'] },
+  { q: 'Hasil AI dianggap siap dipakai kalau…', show: [0, 2, 3, 1], o: [
+    'Kelihatan rapi dan meyakinkan',
+    'Sudah dibaca sekilas',
+    'Faktanya sudah dicek',
+    'Lolos cek kriteria yang sama setiap kali (benar, sesuai tone, tanpa data pribadi) dan disetujui manusia'] }
 ];
+const pjText = (e, v) => { const n = Number(v); return Number.isInteger(n) && e.o[n] ? e.o[n] : (v || '-'); };
 const SURE = [
   'Seberapa yakin kamu bisa membangun workflow AI untuk tugas baru tanpa dibantu?',
   'Seberapa yakin kamu bisa menjelaskan cara kerjamu dengan AI ke rekruter atau klien?'
@@ -177,7 +194,7 @@ const rpc = (fn, body) => fetch(SB + fn, { method: 'POST', headers: { apikey: KE
 const tgl = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
 
 let kunci = new URLSearchParams(location.search).get('k');
-let mode = 'publik', peserta = null, ans = new Array(Q.length).fill(null), idx = 0, pj = ['', '', '', ''], yk = [null, null];
+let mode = 'publik', peserta = null, ans = new Array(Q.length).fill(null), idx = 0, pj = [null, null, null, null], yk = [null, null];
 
 function intro() {
   let head, body, extra = '';
@@ -186,7 +203,7 @@ function intro() {
     body = '10 pertanyaan pilihan ganda, sekitar 3 menit. Kamu akan tahu posisimu sekarang dan 2 hal yang paling perlu dibenahi dulu.';
   } else if (mode === 'pre') {
     head = 'Halo ' + esc(peserta.nama) + ', isi titik awalmu dulu';
-    body = 'Ada 3 bagian: kebiasaanmu pakai AI, penjelasan singkat dengan bahasamu sendiri, dan seberapa yakin kamu. Jawab jujur sesuai kondisi sekarang. Di Hari 7 kamu isi lagi, lalu kita bandingkan dulu vs sekarang.';
+    body = 'Semua pilihan ganda, sekitar 5 menit. Ada 3 bagian: kebiasaanmu pakai AI, pemahamanmu, dan seberapa yakin kamu. Jawab jujur sesuai kondisi sekarang. Di Hari 7 kamu isi lagi, lalu kita bandingkan dulu vs sekarang.';
     if (peserta.publik) extra = '<div class="note">Bagian 1 sudah terisi dari cek level kamu tanggal ' + tgl(peserta.publik.tanggal) + '. Cek lagi, ubah kalau sudah berbeda.</div>';
   } else {
     head = 'Halo ' + esc(peserta.nama) + ', waktunya lihat perubahanmu';
@@ -217,24 +234,27 @@ function ask() {
 
 function explain() {
   app.innerHTML = '<div class="card"><div class="prog"><span>Bagian 2 & 3</span></div><div class="bar" style="margin-bottom:18px"><i style="width:100%"></i></div>' +
-    '<h2>Jelaskan dengan bahasamu sendiri</h2><p class="sub">Singkat saja, 1 sampai 3 kalimat. Tidak ada jawaban salah. Kalau belum tahu, tulis "belum tahu" juga tidak apa-apa.</p>' +
-    EXPLAIN.map((q, i) => '<label for="pj' + i + '">' + (i + 1) + '. ' + esc(q) + '</label><textarea id="pj' + i + '" rows="3" maxlength="1500">' + esc(pj[i]) + '</textarea>').join('') +
+    '<h2>Pemahamanmu</h2><p class="sub">Pilih yang paling mendekati pendapatmu sekarang.</p>' +
+    EXPLAIN.map((e, i) => '<div class="lbl" id="eq' + i + '">' + (i + 1) + '. ' + esc(e.q) + '</div><div class="opts" role="radiogroup" aria-labelledby="eq' + i + '">' +
+      e.show.map(k => '<button type="button" class="opt' + (pj[i] === k ? ' on' : '') + '" role="radio" aria-checked="' + (pj[i] === k) + '" data-e="' + i + '" data-k="' + k + '">' + esc(e.o[k]) + '</button>').join('') + '</div>').join('') +
     '<h2 style="margin-top:24px">Seberapa yakin kamu?</h2><p class="sub">1 = belum yakin sama sekali, 5 = sangat yakin.</p>' +
     SURE.map((q, i) => '<div class="lbl" id="yl' + i + '">' + esc(q) + '</div><div class="scale" role="radiogroup" aria-labelledby="yl' + i + '">' +
       [1, 2, 3, 4, 5].map(n => '<button type="button" role="radio" aria-checked="' + (yk[i] === n) + '" class="' + (yk[i] === n ? 'on' : '') + '" data-q="' + i + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>').join('') +
     '<div class="err" id="er" role="alert"></div><div class="row"><button class="btn ghost" id="back">Kembali</button><button class="btn" id="sb">Simpan & lihat hasil</button></div></div>';
-  const keep = () => EXPLAIN.forEach((_, i) => pj[i] = document.getElementById('pj' + i).value);
+  app.querySelectorAll('.opt[data-e]').forEach(b => b.onclick = () => {
+    pj[+b.dataset.e] = +b.dataset.k;
+    b.parentNode.querySelectorAll('.opt').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+  });
   app.querySelectorAll('.scale button').forEach(b => b.onclick = () => {
     const q = +b.dataset.q; yk[q] = +b.dataset.n;
     b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
   });
-  document.getElementById('back').onclick = () => { keep(); idx = Q.length - 1; ask(); };
+  document.getElementById('back').onclick = () => { idx = Q.length - 1; ask(); };
   document.getElementById('sb').onclick = () => {
-    keep();
     const er = document.getElementById('er');
-    if (pj.some(x => x.trim().length < 3)) { er.textContent = 'Isi keempat penjelasan dulu ya, singkat juga boleh.'; return; }
+    if (pj.some(x => x === null)) { er.textContent = 'Jawab keempat pertanyaan pemahaman dulu ya.'; return; }
     if (yk.some(x => !x)) { er.textContent = 'Pilih angka keyakinan untuk kedua pertanyaan.'; return; }
-    save({ p_penjelasan: pj.map(x => x.trim()), p_yakin: yk });
+    save({ p_penjelasan: pj, p_yakin: yk });
   };
   window.scrollTo({ top: 0 });
 }
@@ -303,8 +323,9 @@ function result(r) {
   }
   h += '</div>';
   if (pre && pre.penjelasan && r.penjelasan) {
-    h += '<div class="card"><h2>Cara kamu menjelaskan</h2>' + EXPLAIN.map((q, i) =>
-      '<div class="vs"><div class="vq">' + esc(q) + '</div><div class="vrow"><b>Dulu</b><p>' + esc(pre.penjelasan[i] || '-') + '</p></div><div class="vrow now"><b>Sekarang</b><p>' + esc(r.penjelasan[i] || '-') + '</p></div></div>').join('') + '</div>';
+    const pv = a => a.reduce((t, v) => t + (Number.isInteger(Number(v)) ? Number(v) : 0), 0);
+    h += '<div class="card"><h2>Pemahamanmu</h2><p class="sub">Skor pemahaman ' + pv(pre.penjelasan) + ' → ' + pv(r.penjelasan) + ' dari 12</p>' + EXPLAIN.map((e, i) =>
+      '<div class="vs"><div class="vq">' + esc(e.q) + '</div><div class="vrow"><b>Dulu</b><p>' + esc(pjText(e, pre.penjelasan[i])) + '</p></div><div class="vrow now"><b>Sekarang</b><p>' + esc(pjText(e, r.penjelasan[i])) + '</p></div></div>').join('') + '</div>';
   }
   if (pre && pre.yakin && r.yakin) {
     h += '<div class="card"><h2>Kepercayaan diri</h2>' + SURE.map((q, i) =>
@@ -322,7 +343,7 @@ function result(r) {
       '<a class="btn ghost" style="margin-top:10px" href="' + WA + '" target="_blank" rel="noopener">Tanya Kak Nisa dulu</a></div>';
   } else {
     const back = '/' + (peserta.slug || ('?k=' + encodeURIComponent(kunci)));
-    h += '<div class="card"><p class="sub" style="margin:0 0 12px">' + (mode === 'pre' ? 'Tersimpan. Di Hari 7 buka lagi dari peta progres untuk assessment akhir.' : 'Tersimpan. Teks "sekarang" di atas bisa langsung kamu pakai di studi kasus portofoliomu.') + '</p>' +
+    h += '<div class="card"><p class="sub" style="margin:0 0 12px">' + (mode === 'pre' ? 'Tersimpan. Di Hari 7 buka lagi dari peta progres untuk assessment akhir.' : 'Tersimpan. Angka kenaikan di atas bisa kamu pakai di studi kasus portofoliomu.') + '</p>' +
       '<a class="btn" href="' + esc(back) + '">Kembali ke peta progres</a></div>';
   }
   app.innerHTML = h;
