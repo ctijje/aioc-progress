@@ -174,7 +174,7 @@ function renderMetrics(list,bmap){
   const hr=el('tr');cols.forEach(([k,l])=>{const th=el('th',null,l+(SORT===k?' ↓':''));th.onclick=()=>{SORT=k;render()};hr.append(th)});
   const th=el('thead');th.append(hr);t.append(th);
   const rows=list.map(p=>{const b=bmap[p.batch]||{};const due=Math.max(1,Math.min(7,b.hari_ke||0));const comp=Math.round(Math.min(1,(p.hari_selesai||0)/due)*100);
-    return Object.assign({},p,{comp,aktif:p.aktif_terakhir?new Date(p.aktif_terakhir).getTime():0,wf:p.dikonfirmasi?1:0,kartu:p.kartu?1:0})});
+    return Object.assign({},p,{comp,aktif:p.aktif_terakhir?new Date(p.aktif_terakhir).getTime():0,wf:p.dikonfirmasi?1:0,kartu:p.punya_kartu?1:0})});
   rows.sort((a,b)=>SORT==='nama'?a.nama.localeCompare(b.nama):(b[SORT]||0)-(a[SORT]||0));
   const maxc=Math.max(1,...rows.map(r=>r.jumlah_chat||0));
   const tb=el('tbody');
@@ -197,7 +197,7 @@ function renderMetrics(list,bmap){
   const pros=(DATA.prospek||[]);const F=DATA.funnel||{};
   const sum=k=>Object.entries(F).filter(([b])=>bf(b)).reduce((a,[,v])=>a+(v[k]||0),0);
   const aktifN=list.filter(p=>(p.jumlah_chat||0)>0||(p.level||0)>0).length;
-  const steps=[[tab==='semua'?pros.length:'-','tanya (prospek)'],[sum('daftar'),'isi form'],[sum('lunas'),'lunas'],[aktifN,'aktif pakai agent'],[list.filter(p=>(p.level||0)>=6).length,'workflow jalan'],[list.filter(p=>p.kartu).length,'punya kartu']];
+  const steps=[[tab==='semua'?pros.length:'-','tanya (prospek)'],[sum('daftar'),'isi form'],[sum('lunas'),'lunas'],[aktifN,'aktif pakai agent'],[list.filter(p=>(p.level||0)>=6).length,'workflow jalan'],[list.filter(p=>p.punya_kartu).length,'punya kartu']];
   const fl=el('div','funnel');steps.forEach(([v,l],i)=>{if(i)fl.append(el('span','a','→'));const f=el('div','f');f.append(el('b',null,String(v)),el('span','sub',l));fl.append(f)});
   fc.append(fl);two.append(fc);
   const hc=el('div','card');hc.append(el('h2',null,'Chat ke Agent Tije per hari (semua peserta)'));
