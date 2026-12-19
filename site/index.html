@@ -112,10 +112,11 @@ function render(d){
   const b2=el('div','box'+(lvl<7?' now':''));b2.append(el('small',null,'Workflow fokus · Hari 1'),document.createTextNode(d.workflow_fokus?cut(d.workflow_fokus,220):'Belum dikonfirmasi. Balas Agent Tije: "Halo Agent, workflow aku: …"'));
   const b3=el('div','box goal');b3.append(el('small',null,'Hari 7 · tujuan akhir'),document.createTextNode('Workflow yang jalan + studi kasus Sebelum → Workflow → Sesudah (dengan angka), siap dipasang di LinkedIn atau CV.'));
   f.append(b1,el('div','arrow','↓'),b2,el('div','arrow','↓'),b3);tr.append(f);
+  app.append(tr);
   // kartu workflow
   if(d.kartu&&d.kartu.langkah&&d.kartu.langkah.length>=2){
     const kc=el('div','card');kc.append(el('h2',null,'🎉 Kartu Workflow kamu'));
-    kc.append(el('div','sub','Download atau bagikan ke Instagram / LinkedIn. Jangan lupa tag @chairunisatije ✨'));
+    kc.append(el('div','sub','Download atau bagikan ke Instagram / Threads. Jangan lupa tag @chairunisatije ✨'));
     const img=el('img','kartu');img.alt='Kartu workflow '+d.kartu.judul;kc.append(img);
     const acts=el('div','acts');const dl=el('button','btn',' ⬇️ Download PNG');const sh=el('button','btn ghost','📤 Bagikan');acts.append(dl,sh);kc.append(acts);
     const fname='workflow-'+(d.panggilan||'aku').toLowerCase().replace(/[^a-z0-9]/g,'')+'.png';
@@ -129,10 +130,9 @@ function render(d){
     app.append(kc);
   } else if(lvl>=5){
     const kc=el('div','card');kc.append(el('h2',null,'🎁 Buka Kartu Workflow kamu'));
-    kc.append(el('div','sub','Workflow kamu hampir jadi! Minta Agent Tije bantu susun kartunya: "Halo Agent, bantu bikin kartu workflow aku". Kartunya bisa di-download dan dibagikan ke sosmed.'));
+    kc.append(el('div','sub','Workflow kamu hampir jadi! Minta Agent Tije bantu susun kartunya: "Halo Agent, bantu bikin kartu workflow aku". Pastikan dulu workflow-nya sudah jalan dan langkahnya sudah tepat ya. Kartunya bisa di-download dan dibagikan ke Instagram / Threads.'));
     app.append(kc);
   }
-  app.append(tr);
   // path
   const pc=el('div','card');pc.append(el('h2',null,'Peta 7 hari'));
   const path=el('div','path');
