@@ -171,11 +171,11 @@ function renderMetrics(list,bmap){
   // tabel per peserta
   const tc=el('div','card full');tc.append(el('h2',null,'Completion & intensitas pakai Agent Tije, per peserta'));
   const tw=el('div','tw');const t=el('table','tbl');
-  const cols=[['nama','Peserta'],['level','Level'],['comp','Completion'],['jumlah_chat','Chat ke agent'],['sesi','Halo Agent'],['hari_aktif','Hari aktif'],['aktif','Terakhir aktif'],['wf','Workflow'],['kartu','Kartu']];
+  const cols=[['nama','Peserta'],['level','Level'],['comp','Completion'],['jumlah_chat','Chat ke agent'],['sesi','Halo Agent'],['hari_aktif','Hari aktif'],['aktif','Terakhir aktif'],['wf','Workflow'],['kartu','Kartu'],['asm','Assessment']];
   const hr=el('tr');cols.forEach(([k,l])=>{const th=el('th',null,l+(SORT===k?' ↓':''));th.onclick=()=>{SORT=k;render()};hr.append(th)});
   const th=el('thead');th.append(hr);t.append(th);
   const rows=list.map(p=>{const b=bmap[p.batch]||{};const due=Math.max(1,Math.min(7,b.hari_ke||0));const comp=Math.round(Math.min(1,(p.hari_selesai||0)/due)*100);
-    return Object.assign({},p,{comp,aktif:p.aktif_terakhir?new Date(p.aktif_terakhir).getTime():0,wf:p.dikonfirmasi?1:0,kartu:p.punya_kartu?1:0})});
+    return Object.assign({},p,{comp,aktif:p.aktif_terakhir?new Date(p.aktif_terakhir).getTime():0,wf:p.dikonfirmasi?1:0,kartu:p.punya_kartu?1:0,asm:p.assess_post!=null&&p.assess_pre!=null?100+(p.assess_post-p.assess_pre):p.assess_pre!=null?1:0})});
   rows.sort((a,b)=>SORT==='nama'?a.nama.localeCompare(b.nama):(b[SORT]||0)-(a[SORT]||0));
   const maxc=Math.max(1,...rows.map(r=>r.jumlah_chat||0));
   const tb=el('tbody');
@@ -188,9 +188,10 @@ function renderMetrics(list,bmap){
     const h=hariSejak(r.aktif_terakhir);
     tr.append(c0,el('td','num',String(r.level||0)+'/7'),c2,c3,el('td','num',String(r.sesi||0)),el('td','num',String(r.hari_aktif||0)),
       el('td',null,h===null?'belum pernah':h===0?'hari ini':h+' hari lalu'),el('td',r.dikonfirmasi?'ok':'no',r.dikonfirmasi?'✓':'belum'),el('td',r.kartu?'ok':'no',r.kartu?'✓':'—'));
+    const ca=el('td','num');if(r.assess_pre!=null){const aa=el('a',null,r.assess_pre+(r.assess_post!=null?' → '+r.assess_post:' → …'));aa.href=PESERTA+'assessment?k='+encodeURIComponent(r.slug);aa.target='_blank';aa.style.color='inherit';ca.append(aa)}else ca.append('belum');tr.append(ca);
     tb.append(tr)});
   t.append(tb);tw.append(t);tc.append(tw);
-  tc.append(el('div','sub','Completion = jumlah hari misi yang disetor/selesai ÷ hari yang sudah berjalan (maks 7). Chat ke agent = japri + grup. Halo Agent = berapa kali membangunkan agent (≈ sesi). Klik judul kolom untuk urutkan.'));
+  tc.append(el('div','sub','Completion = jumlah hari misi yang disetor/selesai ÷ hari yang sudah berjalan (maks 7). Chat ke agent = japri + grup. Halo Agent = berapa kali membangunkan agent (≈ sesi). Assessment = skor awal → akhir (dari 30), klik untuk lihat laporan dulu vs sekarang. Klik judul kolom untuk urutkan.'));
   app.append(tc);
   // funnel + harian
   const two=el('div','two');

@@ -310,7 +310,9 @@ function result(r) {
       '<div class="dim"><div class="t">' + esc(q) + '<span>' + pre.yakin[i] + ' → ' + r.yakin[i] + ' / 5</span></div><div class="bar pre"><i style="width:' + (pre.yakin[i] / 5 * 100) + '%"></i></div><div class="bar"><i style="width:' + (r.yakin[i] / 5 * 100) + '%"></i></div></div>').join('') + '</div>';
   }
   h += '<div class="card"><h2>Per bagian</h2>' + radar(ans, pre && pre.jawaban) + dimsHtml(ans, pre && pre.jawaban) + '</div>';
-  if (weak.length && mode !== 'post') {
+  if (skor >= 25 && mode !== 'post') {
+    h += '<div class="card"><h2>Kamu mulai dari level tinggi</h2><p class="sub">Kebiasaanmu sudah seperti AI Operator. ' + (mode === 'pre' ? 'Selama challenge, ukur kemajuanmu dari kedalaman, bukan skor: (1) catat menit yang dihemat dengan angka, (2) bangun workflow kedua di Hari 5, (3) tulis studi kasus yang bisa dicek orang lain. Di Hari 7, perubahan paling terlihat di cara kamu menjelaskan.' : 'Langkah berikutnya biasanya workflow kedua dan bukti angka penghematan. Di challenge, ini dikerjakan di Hari 5 sampai 7.') + '</p></div>';
+  } else if (weak.length && mode !== 'post') {
     h += '<div class="card"><h2>Benahi 2 hal ini dulu</h2>' + weak.map(x => '<div class="tip"><b>' + esc(x.d.n) + '</b>' + x.d.tip + (mode === 'pre' ? '<small>Fokus di ' + x.d.hari + '</small>' : '') + '</div>').join('') + '</div>';
   }
   if (mode === 'publik') {
