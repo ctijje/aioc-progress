@@ -54,6 +54,27 @@ h2{font-size:15px;margin:0 0 12px}
 .login{max-width:380px;margin:80px auto;text-align:center}
 .login input{width:100%;margin:12px 0;padding:10px;border-radius:10px;border:1px solid var(--line);font-family:inherit;background:var(--card);color:var(--ink)}
 .login button{padding:10px 16px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;font-family:inherit;cursor:pointer}
+
+.full{margin-top:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
+.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.pbar{display:inline-block;width:60px;height:6px;border-radius:9px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok)}
+.heat{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700}
+.funnel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.funnel .f{background:var(--grey-soft);border-radius:10px;padding:8px 12px;text-align:center}
+.funnel .f b{display:block;font-size:20px}
+.funnel .a{color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:8px}
+.bars div{flex:1;background:var(--brand);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars div span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+.blab{display:flex;gap:4px;font-size:10px;color:var(--muted)}.blab span{flex:1;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -82,7 +103,8 @@ async function load(){
   }catch(e){login('Gagal memuat data. Coba lagi.')}
 }
 const bnum=b=>(b||'').replace(/\D/g,'')||b;
-const hariSejak=t=>t?Math.floor((Date.now()-new Date(t))/864e5):null;
+const tglWIB=x=>new Date(x).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
+const hariSejak=t=>t?Math.round((new Date(tglWIB(Date.now()))-new Date(tglWIB(t)))/864e5):null;
 function render(){
   const batches=DATA.batch||[], all=DATA.peserta||[];
   const bmap=Object.fromEntries(batches.map(b=>[b.batch,b]));
@@ -100,7 +122,7 @@ function render(){
   const diam=list.filter(p=>{const b=bmap[p.batch];const h=hariSejak(p.aktif_terakhir);return b&&b.hari_ke>=1&&b.hari_ke<=8&&(h===null||h>=DIAM_HARI)});
   const aktif=list.filter(p=>(p.level||0)>0||p.aktif_terakhir);const avg=aktif.length?(aktif.reduce((a,p)=>a+(p.level||0),0)/aktif.length).toFixed(1):'0';const belum=list.length-aktif.length;
   const tuntas=list.filter(p=>(p.level||0)>=6).length;
-  [[list.length,'peserta'+(belum?' · '+belum+' belum mulai':'')],[avg+' / 7','rata-rata level (yang aktif saja)'],[tuntas+' ('+(list.length?Math.round(tuntas/list.length*100):0)+'%)','sampai Working Workflow'],[diam.length,'diam ≥'+DIAM_HARI+' hari (batch berjalan)']]
+  [[list.length,'peserta'+(belum?' · '+belum+' belum aktif':'')],[avg+' / 7','rata-rata level (yang aktif saja)'],[tuntas+' ('+(list.length?Math.round(tuntas/list.length*100):0)+'%)','sampai Working Workflow'],[diam.length,'diam ≥'+DIAM_HARI+' hari (batch berjalan)']]
    .forEach(([v,l])=>{const c=el('div','stat');c.append(el('b',null,String(v)),el('span',null,l));st.append(c)});
   app.append(st);
   const grid=el('div','grid');
@@ -140,6 +162,58 @@ function render(){
   if(!items.length)at.append(el('div','empty','Aman, tidak ada yang perlu dikejar 🎉'));
   items.forEach(([p,why])=>{const r=el('div','alert');const a=el('a',null,p.panggilan+' ('+bnum(p.batch)+')');a.href=PESERTA+p.slug;a.target='_blank';r.append(a,el('span',null,why));at.append(r)});
   grid.append(lad,at);app.append(grid);
+  renderMetrics(list,bmap);
+}
+let SORT='level';
+function renderMetrics(list,bmap){
+  const bf=b=>tab==='semua'||b===tab;
+  // tabel per peserta
+  const tc=el('div','card full');tc.append(el('h2',null,'Completion & intensitas pakai Agent Tije, per peserta'));
+  const tw=el('div','tw');const t=el('table','tbl');
+  const cols=[['nama','Peserta'],['level','Level'],['comp','Completion'],['jumlah_chat','Chat ke agent'],['sesi','Halo Agent'],['hari_aktif','Hari aktif'],['aktif','Terakhir aktif'],['wf','Workflow'],['kartu','Kartu']];
+  const hr=el('tr');cols.forEach(([k,l])=>{const th=el('th',null,l+(SORT===k?' ↓':''));th.onclick=()=>{SORT=k;render()};hr.append(th)});
+  const th=el('thead');th.append(hr);t.append(th);
+  const rows=list.map(p=>{const b=bmap[p.batch]||{};const due=Math.max(1,Math.min(7,b.hari_ke||0));const comp=Math.round(Math.min(1,(p.hari_selesai||0)/due)*100);
+    return Object.assign({},p,{comp,aktif:p.aktif_terakhir?new Date(p.aktif_terakhir).getTime():0,wf:p.dikonfirmasi?1:0,kartu:p.kartu?1:0})});
+  rows.sort((a,b)=>SORT==='nama'?a.nama.localeCompare(b.nama):(b[SORT]||0)-(a[SORT]||0));
+  const maxc=Math.max(1,...rows.map(r=>r.jumlah_chat||0));
+  const tb=el('tbody');
+  rows.forEach(r=>{const tr=el('tr');
+    const a=el('a',null,r.panggilan+' ('+bnum(r.batch)+')');a.href=PESERTA+r.slug;a.target='_blank';a.style.color='inherit';a.style.fontWeight='700';
+    const c0=el('td');c0.append(a);
+    const c2=el('td');const pb=el('span','pbar');const pi=el('i');pi.style.width=r.comp+'%';pb.append(pi);c2.append(pb,r.comp+'% ('+(r.hari_selesai||0)+' hari)');
+    const c3=el('td','num');const hm=el('span','heat',String(r.jumlah_chat||0));const op=(r.jumlah_chat||0)/maxc;hm.style.background='rgba(31,79,209,'+(0.08+op*0.5).toFixed(2)+')';c3.append(hm);
+    if(r.chat_grup)c3.append(el('div','sub',r.chat_grup+' di grup'));
+    const h=hariSejak(r.aktif_terakhir);
+    tr.append(c0,el('td','num',String(r.level||0)+'/7'),c2,c3,el('td','num',String(r.sesi||0)),el('td','num',String(r.hari_aktif||0)),
+      el('td',null,h===null?'belum pernah':h===0?'hari ini':h+' hari lalu'),el('td',r.dikonfirmasi?'ok':'no',r.dikonfirmasi?'✓':'belum'),el('td',r.kartu?'ok':'no',r.kartu?'✓':'—'));
+    tb.append(tr)});
+  t.append(tb);tw.append(t);tc.append(tw);
+  tc.append(el('div','sub','Completion = jumlah hari misi yang disetor/selesai ÷ hari yang sudah berjalan (maks 7). Chat ke agent = japri + grup. Halo Agent = berapa kali membangunkan agent (≈ sesi). Klik judul kolom untuk urutkan.'));
+  app.append(tc);
+  // funnel + harian
+  const two=el('div','two');
+  const fc=el('div','card');fc.append(el('h2',null,'Funnel'));
+  const pros=(DATA.prospek||[]);const F=DATA.funnel||{};
+  const sum=k=>Object.entries(F).filter(([b])=>bf(b)).reduce((a,[,v])=>a+(v[k]||0),0);
+  const aktifN=list.filter(p=>(p.jumlah_chat||0)>0||(p.level||0)>0).length;
+  const steps=[[tab==='semua'?pros.length:'-','tanya (prospek)'],[sum('daftar'),'isi form'],[sum('lunas'),'lunas'],[aktifN,'aktif pakai agent'],[list.filter(p=>(p.level||0)>=6).length,'workflow jalan'],[list.filter(p=>p.kartu).length,'punya kartu']];
+  const fl=el('div','funnel');steps.forEach(([v,l],i)=>{if(i)fl.append(el('span','a','→'));const f=el('div','f');f.append(el('b',null,String(v)),el('span','sub',l));fl.append(f)});
+  fc.append(fl);two.append(fc);
+  const hc=el('div','card');hc.append(el('h2',null,'Chat ke Agent Tije per hari (semua peserta)'));
+  const H=(DATA.harian||[]).slice(-14);const mx=Math.max(1,...H.map(x=>x.chat));
+  const bars=el('div','bars');const bl=el('div','blab');
+  H.forEach(x=>{const d=el('div');d.style.height=(x.chat/mx*100)+'%';d.append(el('span',null,String(x.chat)));bars.append(d);bl.append(el('span',null,x.tgl.slice(8)))});
+  if(!H.length)hc.append(el('div','empty','Belum ada data.'));else hc.append(bars,bl);
+  two.append(hc);app.append(two);
+  // prospek
+  const pc=el('div','card full');pc.append(el('h2',null,'Prospek yang tanya ('+pros.length+')'));
+  if(!pros.length)pc.append(el('div','empty','Belum ada. Prospek tercatat otomatis saat ada chat "…mau tanya soal AI Operator Challenge".'));
+  else{const tw2=el('div','tw');const t2=el('table','tbl');const h2=el('tr');['Nama','WhatsApp','Jawaban (bidang / tujuan)','Chat','Pertama tanya','Status'].forEach(x=>h2.append(el('th',null,x)));const th2=el('thead');th2.append(h2);t2.append(th2);const b2=el('tbody');
+    pros.forEach(p=>{const tr=el('tr');const wa=el('a',null,'+'+p.nomor);wa.href='https://wa.me/'+p.nomor;wa.target='_blank';wa.style.color='var(--brand)';const cw=el('td');cw.append(wa);
+      tr.append(el('td',null,p.nama||'-'),cw,el('td',null,p.jawaban||'(belum jawab)'),el('td','num',String(p.jumlah_chat)),el('td',null,new Date(p.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),el('td',p.daftar?'ok':null,p.daftar?'✓ sudah daftar':p.status));b2.append(tr)});
+    t2.append(b2);tw2.append(t2);pc.append(tw2)}
+  app.append(pc);
 }
 load();setInterval(()=>DATA&&load(),120000);
 </script>

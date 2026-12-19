@@ -113,26 +113,6 @@ function render(d){
   const b3=el('div','box goal');b3.append(el('small',null,'Hari 7 · tujuan akhir'),document.createTextNode('Workflow yang jalan + studi kasus Sebelum → Workflow → Sesudah (dengan angka), siap dipasang di LinkedIn atau CV.'));
   f.append(b1,el('div','arrow','↓'),b2,el('div','arrow','↓'),b3);tr.append(f);
   app.append(tr);
-  // kartu workflow
-  if(d.kartu&&d.kartu.langkah&&d.kartu.langkah.length>=2){
-    const kc=el('div','card');kc.append(el('h2',null,'🎉 Kartu Workflow kamu'));
-    kc.append(el('div','sub','Download atau bagikan ke Instagram / Threads. Jangan lupa tag @chairunisatije ✨'));
-    const img=el('img','kartu');img.alt='Kartu workflow '+d.kartu.judul;kc.append(img);
-    const acts=el('div','acts');const dl=el('button','btn',' ⬇️ Download PNG');const sh=el('button','btn ghost','📤 Bagikan');acts.append(dl,sh);kc.append(acts);
-    const fname='workflow-'+(d.panggilan||'aku').toLowerCase().replace(/[^a-z0-9]/g,'')+'.png';
-    drawKartu(d).then(cv=>{
-      img.src=cv.toDataURL('image/png');
-      dl.onclick=()=>{const a=document.createElement('a');a.href=img.src;a.download=fname;document.body.append(a);a.click();a.remove()};
-      sh.onclick=()=>cv.toBlob(async b=>{const file=new File([b],fname,{type:'image/png'});
-        if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:d.kartu.judul,text:'Workflow AI yang aku bangun di AI Operator Challenge @chairunisatije'})}catch(e){}}
-        else dl.onclick()});
-    });
-    app.append(kc);
-  } else if(lvl>=5){
-    const kc=el('div','card');kc.append(el('h2',null,'🎁 Buka Kartu Workflow kamu'));
-    kc.append(el('div','sub','Workflow kamu hampir jadi! Minta Agent Tije bantu susun kartunya: "Halo Agent, bantu bikin kartu workflow aku". Pastikan dulu workflow-nya sudah jalan dan langkahnya sudah tepat ya. Kartunya bisa di-download dan dibagikan ke Instagram / Threads.'));
-    app.append(kc);
-  }
   // path
   const pc=el('div','card');pc.append(el('h2',null,'Peta 7 hari'));
   const path=el('div','path');
@@ -153,6 +133,26 @@ function render(d){
     path.append(st);
   });
   pc.append(path);app.append(pc);
+  // kartu workflow
+  if(d.kartu&&d.kartu.langkah&&d.kartu.langkah.length>=2){
+    const kc=el('div','card');kc.append(el('h2',null,'🎉 Kartu Workflow kamu'));
+    kc.append(el('div','sub','Download atau bagikan ke Instagram / Threads. Jangan lupa tag @chairunisatije ✨'));
+    const img=el('img','kartu');img.alt='Kartu workflow '+d.kartu.judul;kc.append(img);
+    const acts=el('div','acts');const dl=el('button','btn',' ⬇️ Download PNG');const sh=el('button','btn ghost','📤 Bagikan');acts.append(dl,sh);kc.append(acts);
+    const fname='workflow-'+(d.panggilan||'aku').toLowerCase().replace(/[^a-z0-9]/g,'')+'.png';
+    drawKartu(d).then(cv=>{
+      img.src=cv.toDataURL('image/png');
+      dl.onclick=()=>{const a=document.createElement('a');a.href=img.src;a.download=fname;document.body.append(a);a.click();a.remove()};
+      sh.onclick=()=>cv.toBlob(async b=>{const file=new File([b],fname,{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:d.kartu.judul,text:'Workflow AI yang aku bangun di AI Operator Challenge @chairunisatije'})}catch(e){}}
+        else dl.onclick()});
+    });
+    app.append(kc);
+  } else if(lvl>=5){
+    const kc=el('div','card');kc.append(el('h2',null,'🎁 Buka Kartu Workflow kamu'));
+    kc.append(el('div','sub','Workflow kamu hampir jadi! Minta Agent Tije bantu susun kartunya: "Halo Agent, bantu bikin kartu workflow aku". Pastikan dulu workflow-nya sudah jalan dan langkahnya sudah tepat ya. Kartunya bisa di-download dan dibagikan ke Instagram / Threads.'));
+    app.append(kc);
+  }
   // cta
   const c=el('div','cta');
   c.append(el('p',null,lvl>=7?'Kamu sudah tuntas! Bagikan studi kasusmu dan tag @chairunisatije ✨':'Naik level dengan setor misi ke Agent Tije di WhatsApp:'));
