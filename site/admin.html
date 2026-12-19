@@ -126,6 +126,7 @@ function render(){
   [[list.length,'peserta'+(belum?' · '+belum+' belum aktif':'')],[avg+' / 7','rata-rata level (yang aktif saja)'],[tuntas+' ('+(list.length?Math.round(tuntas/list.length*100):0)+'%)','sampai Working Workflow'],[diam.length,'diam ≥'+DIAM_HARI+' hari (batch berjalan)']]
    .forEach(([v,l])=>{const c=el('div','stat');c.append(el('b',null,String(v)),el('span',null,l));st.append(c)});
   app.append(st);
+  renderRekap();
   const grid=el('div','grid');
   // ladder
   const lad=el('div','card');lad.append(el('h2',null,'Posisi peserta per anak tangga'));
@@ -216,6 +217,35 @@ function renderMetrics(list,bmap){
       tr.append(el('td',null,p.nama||'-'),cw,el('td',null,p.jawaban||'(belum jawab)'),el('td','num',String(p.jumlah_chat)),el('td',null,new Date(p.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),el('td',p.daftar?'ok':null,p.daftar?'✓ sudah daftar':p.status));b2.append(tr)});
     t2.append(b2);tw2.append(t2);pc.append(tw2)}
   app.append(pc);
+  // lead magnet (quiz)
+  const lm=DATA.lead_magnet||[];const lc=el('div','card full');lc.append(el('h2',null,'Lead magnet: pengisi quiz ('+lm.length+')'));
+  if(!lm.length)lc.append(el('div','empty','Belum ada. Tercatat otomatis dari aioperator.chairunnisairianto.com/quiz.'));
+  else{const tw3=el('div','tw');const t3=el('table','tbl');const h3=el('tr');['Nama','WhatsApp','Email','Bidang','Skor','Waktu','Status'].forEach(x=>h3.append(el('th',null,x)));const th3=el('thead');th3.append(h3);t3.append(th3);const b3=el('tbody');
+    lm.forEach(p=>{const tr=el('tr');const n=String(p.nomor||'');const mask='+'+n.slice(0,4)+' •••• '+n.slice(-3);const cw=el('td');const sp=el('span',null,mask);const lb=el('button','more','lihat');lb.onclick=()=>{const on=sp.textContent===mask;sp.textContent=on?'+'+n:mask;lb.textContent=on?'sembunyikan':'lihat'};const wa=el('a','more','chat');wa.href='https://wa.me/'+n;wa.target='_blank';wa.rel='noopener';cw.append(sp,' ',lb,' · ',wa);
+      const em=String(p.email||'');const emk=em.replace(/^(.{2}).*(@.*)$/,'$1•••$2');
+      tr.append(el('td',null,p.nama||'-'),cw,el('td',null,emk),el('td',null,p.bidang||'-'),el('td','num',p.skor+'/30 · '+p.level),el('td',null,new Date(p.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),el('td',p.sudah_daftar?'ok':null,p.sudah_daftar?'✓ sudah daftar':'lead'));b3.append(tr)});
+    t3.append(b3);tw3.append(t3);lc.append(tw3)}
+  app.append(lc);
+}
+function renderRekap(){
+  const rk=DATA.rekap||[];if(!rk.length)return;
+  let i=0;const c=el('div','card full');app.append(c);
+  const draw=()=>{c.innerHTML='';const R=rk[i],d=R.data||{},a=d.angka||{};
+    const top=el('div');top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+    const tgl=new Date(d.tanggal+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+    top.append(el('h2',null,'📋 Update harian · '+(d.slot==='07'?'pagi 07.00 (rekap kemarin)':'malam 23.00 (rekap hari ini)')));
+    const nav=el('div');const pv=el('button','more','‹ sebelumnya');pv.disabled=i>=rk.length-1;pv.onclick=()=>{i++;draw()};const nx=el('button','more','berikutnya ›');nx.disabled=i<=0;nx.onclick=()=>{i--;draw()};nav.append(pv,' ',nx);top.append(nav);c.append(top);
+    c.append(el('div','sub',tgl+' · dibuat '+new Date(R.dibuat).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
+    const st=el('div','stats');st.style.marginTop='12px';
+    [[a.setor,'setor misi'],[a.stuck,'stuck'],[a.chat,'chat ke agent'],[a.eskalasi,'eskalasi'],[a.prospek_baru,'prospek baru'],[a.quiz_baru,'isi quiz'],[a.daftar_baru,'isi form daftar']].forEach(([v,l])=>{const s=el('div','stat');s.append(el('b',null,String(v??0)),el('span',null,l));st.append(s)});c.append(st);
+    const ak=d.aksi||[];const ah=el('div');ah.style.marginTop='12px';ah.append(el('b',null,ak.length?'Yang perlu kamu lakukan':'✅ Tidak ada yang perlu ditindaklanjuti'));
+    if(ak.length){const ul=el('ul');ul.style.cssText='margin:6px 0 0;padding-left:18px';ak.forEach(x=>ul.append(el('li',null,x.teks)));ah.append(ul)}c.append(ah);
+    (d.batch||[]).forEach(b=>{const bx=el('div');bx.style.marginTop='12px';bx.append(el('b',null,b.batch+' · '+(b.hari<0?'H'+b.hari+' sebelum kickoff':b.hari===0?'Hari 0 · kickoff':b.hari>7?'setelah challenge':'Hari '+b.hari)));
+      const row=el('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+      (b.peserta||[]).forEach(p=>{const ic=p.status==='stuck'?'🔴':p.status==='jalan'?'🟡':(p.status==='setor'||p.status==='selesai')?'✅':'⚪';const ch=el('a','chip',ic+' '+p.nama+' · L'+(p.level||0)+(p.chat?' · '+p.chat+' chat':''));ch.href=PESERTA+p.slug;ch.target='_blank';row.append(ch)});
+      bx.append(row);c.append(bx)});
+    c.append(el('div','sub','✅ setor/selesai · 🟡 jalan · 🔴 stuck · ⚪ belum lapor. Rekap otomatis tiap 07.00 dan 23.00 WIB.'));
+  };draw();
 }
 load();setInterval(()=>DATA&&load(),120000);
 </script>
