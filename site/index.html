@@ -155,7 +155,7 @@ function render(d){
   }
   // cta
   const c=el('div','cta');
-  c.append(el('p',null,lvl>=7?'Kamu sudah tuntas! Bagikan studi kasusmu dan tag @chairunisatije ✨':'Naik level dengan setor misi ke Agent Tije di WhatsApp:'));
+  c.append(el('p',null,lvl>=7?'Kamu sudah tuntas! Bagikan studi kasusmu dan tag @chairunisatije ✨':'Naik level dengan setor misi ke Agent Tije di WhatsApp. Caranya: chat dan ketik Halo Agent, misi hari [hari berapa]: [tempel hasilmu]. Contoh untuk misi berikutnya:'));
   if(lvl<7){const cp=el('div','copy');const txt='Halo Agent, misi hari '+next+': ';const sp=el('span',null,txt+'[tempel hasilmu]');const bt=el('button',null,'Salin');
     bt.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{bt.textContent='Tersalin ✓';setTimeout(()=>bt.textContent='Salin',1500)})};cp.append(sp,bt);c.append(cp)}
   app.append(c);
