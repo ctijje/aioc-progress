@@ -89,7 +89,7 @@ const app=document.getElementById('app');
 let token=(location.hash.match(/t=([a-f0-9]+)/)||[])[1];
 try{if(token){localStorage.setItem('aioc_admin',token);history.replaceState(null,'',location.pathname)}else token=localStorage.getItem('aioc_admin')}catch(e){}
 try{const t0=+localStorage.getItem('aioc_admin_t')||0;if(Date.now()-t0>7*864e5){localStorage.removeItem('aioc_admin');if(!location.hash)token=null}localStorage.setItem('aioc_admin_t',String(Date.now()))}catch(e){}
-let DATA=null, tab='semua', q='', expanded={};
+let DATA=null, tab='semua', q='', expanded={}, VIEW='dash';try{VIEW=localStorage.getItem('aioc_view')||'dash'}catch(e){}
 function login(msg){
   app.innerHTML='';const box=el('div','login');box.append(el('h1',null,'Tangga AI Operator'),el('div','sub',msg||'Masukkan password admin.'));
   const inp=el('input');inp.placeholder='password admin';inp.type='password';inp.onkeydown=e=>{if(e.key==='Enter')b.click()};const b=el('button',null,'Masuk');
@@ -111,6 +111,10 @@ function render(){
   const bmap=Object.fromEntries(batches.map(b=>[b.batch,b]));
   const list=all.filter(p=>tab==='semua'||p.batch===tab);
   app.innerHTML='';
+  const vn=el('div','tabs');vn.style.cssText='margin-bottom:14px';
+  [['dash','📊 Dashboard'],['recap','📈 Recap & Growth']].forEach(([v,l])=>{const b=el('button',v===VIEW?'on':'',l);b.onclick=()=>{VIEW=v;try{localStorage.setItem('aioc_view',v)}catch(e){}render();window.scrollTo(0,0)};vn.append(b)});
+  app.append(vn);
+  if(VIEW==='recap'){renderLaporan();return}
   // header
   const hd=el('header');const left=el('div');left.append(el('h1',null,'Tangga AI Operator'),el('div','sub','Update '+DATA.waktu+' WIB · otomatis dari Agent Tije'));
   const ctr=el('div','controls');const tabs=el('div','tabs');
@@ -226,6 +230,45 @@ function renderMetrics(list,bmap){
       tr.append(el('td',null,p.nama||'-'),cw,el('td',null,emk),el('td',null,p.bidang||'-'),el('td','num',p.skor+'/30 · '+p.level),el('td',null,new Date(p.created_at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),el('td',p.sudah_daftar?'ok':null,p.sudah_daftar?'✓ sudah daftar':'lead'));b3.append(tr)});
     t3.append(b3);tw3.append(t3);lc.append(tw3)}
   app.append(lc);
+}
+function renderLaporan(){
+  const L=(DATA.laporan||[])[0];
+  if(!L){const c=el('div','card full');c.append(el('div','empty','Belum ada laporan.'));app.append(c);return}
+  const d=L.data||{};const fmt=n=>Number(n).toLocaleString('id-ID');
+  const hd=el('header');const left=el('div');left.append(el('h1',null,d.judul||L.judul),el('div','sub','Snapshot '+new Date(L.tanggal+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+' · angka live ada di tab Dashboard'));hd.append(left);app.append(hd);
+  const sm=el('div','card full');sm.append(el('h2',null,'Ringkasan'),el('p',null,d.ringkasan||''));sm.lastChild.style.margin='0';app.append(sm);
+  const st=el('div','stats');(d.kpi||[]).forEach(([l,v])=>{const c=el('div','stat');c.append(el('b',null,v),el('span',null,l));st.append(c)});app.append(st);
+  // funnel
+  const fc=el('div','card full');fc.append(el('h2',null,'Funnel per batch'),el('div','sub','Lebar bar sebanding jumlah. Oranye = langkah dengan kebocoran terbesar (persen yang lanjut paling kecil).'));
+  const gmax=Math.max(...(d.funnel||[]).flatMap(f=>f.langkah.map(x=>x[1])));
+  const fg=el('div');fg.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:12px';
+  (d.funnel||[]).forEach(f=>{const bx=el('div');bx.append(el('b',null,f.batch),el('div','sub',f.catatan));
+    let worst=1,wr=2;f.langkah.forEach((x,i)=>{if(i){const r=x[1]/f.langkah[i-1][1];if(r<wr){wr=r;worst=i}}});
+    f.langkah.forEach((x,i)=>{const row=el('div');row.style.cssText='margin-top:10px';const t=el('div');t.style.cssText='display:flex;justify-content:space-between;font-size:13px;gap:8px';
+      const conv=i?Math.round(x[1]/f.langkah[i-1][1]*1000)/10+'% lanjut':'';const cv=el('span',null,fmt(x[1])+(conv?' · '+conv:''));if(i===worst){cv.style.color='#DD7A45';cv.style.fontWeight='700'}t.append(el('span',null,x[0]),cv);
+      const bar=el('div');bar.style.cssText='height:12px;background:var(--line);border-radius:6px;margin-top:4px;overflow:hidden';const fi=el('i');fi.style.cssText='display:block;height:100%;border-radius:6px;min-width:3px;width:'+(x[1]/gmax*100)+'%;background:'+(i===worst?'#DD7A45':'var(--brand)');bar.append(fi);row.append(t,bar);bx.append(row)});
+    fg.append(bx)});fc.append(fg);app.append(fc);
+  // banding
+  if(d.banding){const bc=el('div','card full');bc.append(el('h2',null,'Batch 1 vs Batch 2'));const tw=el('div','tw');const t=el('table','tbl');const hr=el('tr');['',...d.banding.kolom].forEach(x=>hr.append(el('th',null,x)));const th=el('thead');th.append(hr);t.append(th);const tb=el('tbody');d.banding.baris.forEach(r=>{const tr=el('tr');r.forEach((x,i)=>{const td=el('td',null,x);if(!i)td.style.fontWeight='700';tr.append(td)});tb.append(tr)});t.append(tb);tw.append(t);bc.append(tw);app.append(bc)}
+  // sumber
+  if(d.sumber){const sc=el('div','card full');sc.append(el('h2',null,d.sumber.judul),el('div','sub',d.sumber.catatan));const smax=Math.max(...d.sumber.data.flatMap(r=>r.slice(1)));
+    const lg=el('div');lg.style.cssText='display:flex;gap:14px;font-size:12px;margin:10px 0';const cols=['#94a3b8','var(--brand)'];d.sumber.seri.forEach((n,i)=>{const sp=el('span');sp.innerHTML='<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+cols[i]+';margin-right:4px"></i>';sp.append(n);lg.append(sp)});sc.append(lg);
+    d.sumber.data.forEach(r=>{const row=el('div');row.style.cssText='display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;margin:8px 0';row.append(el('span',null,r[0]));const bs=el('div');r.slice(1).forEach((v,i)=>{const w=el('div');w.style.cssText='display:flex;align-items:center;gap:6px;margin:2px 0';const b=el('i');b.style.cssText='display:block;height:12px;border-radius:4px;min-width:3px;width:'+(v/smax*85)+'%;background:'+cols[i];w.append(b,el('span',null,String(v)));w.lastChild.style.fontSize='12px';bs.append(w)});row.append(bs);sc.append(row)});app.append(sc)}
+  // post
+  if(d.post){const pc=el('div','card full');pc.append(el('h2',null,'Konten AI Operator berdasarkan views'),el('div','sub','Ungu = Instagram, abu = Threads.'));const pmax=Math.max(...d.post.map(p=>p[2]));
+    [...d.post].sort((a,b)=>b[2]-a[2]).forEach(p=>{const row=el('div');row.style.cssText='margin:10px 0';const t=el('div');t.style.cssText='display:flex;justify-content:space-between;gap:8px;font-size:13px';t.append(el('span',null,p[0]+' ('+p[4]+')'),el('b',null,fmt(p[2])));
+      const bar=el('i');bar.style.cssText='display:block;height:10px;border-radius:4px;margin:4px 0;min-width:3px;width:'+(p[2]/pmax*100)+'%;background:'+(p[1]==='Instagram'?'#a855f7':'#94a3b8');row.append(t,bar,el('div','sub',p[1]+' · '+p[3]));pc.append(row)});app.append(pc)}
+  // pelajaran
+  const lc=el('div','card full');lc.append(el('h2',null,'Pelajaran utama'));const ol=el('ol');ol.style.cssText='margin:0;padding-left:20px';(d.pelajaran||[]).forEach(([h,t])=>{const li=el('li');li.style.margin='8px 0';li.append(el('b',null,h+'. '),t);ol.append(li)});lc.append(ol);app.append(lc);
+  // growth plan checklist
+  const gc=el('div','card full');gc.append(el('h2',null,'Growth plan'),el('div','sub','Centang yang sudah dikerjakan (tersimpan di browser ini).'));
+  let done={};try{done=JSON.parse(localStorage.getItem('aioc_growth')||'{}')}catch(e){}
+  const groups={};(d.growth||[]).forEach(([g,t])=>{(groups[g]=groups[g]||[]).push(t)});
+  Object.entries(groups).forEach(([g,items])=>{gc.append(el('div',null,''));const h=el('b',null,g);h.style.cssText='display:block;margin-top:12px';gc.append(h);
+    items.forEach(t=>{const lb=el('label');lb.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px;cursor:pointer';const cb=el('input');cb.type='checkbox';cb.checked=!!done[t];cb.style.marginTop='3px';const sp=el('span',null,t);if(cb.checked)sp.style.cssText='text-decoration:line-through;color:var(--muted)';
+      cb.onchange=()=>{done[t]=cb.checked;try{localStorage.setItem('aioc_growth',JSON.stringify(done))}catch(e){}sp.style.cssText=cb.checked?'text-decoration:line-through;color:var(--muted)':''};lb.append(cb,sp);gc.append(lb)})});
+  app.append(gc);
+  if(d.belum&&d.belum.length){const bc=el('div','card full');bc.append(el('h2',null,'Yang belum bisa dicek'));const ul=el('ul');ul.style.cssText='margin:0;padding-left:18px';d.belum.forEach(x=>ul.append(el('li',null,x)));bc.append(ul,el('div','sub',d.sumber_data||''));bc.lastChild.style.marginTop='10px';app.append(bc)}
 }
 function renderRekap(){
   const rk=DATA.rekap||[];if(!rk.length)return;
