@@ -140,7 +140,8 @@ function render(d){
   const path=el('div','path');
   const ups=d.update||[];
   STAGES.forEach((s,i)=>{
-    const state=i<=lvl?'done':(i===lvl+1?'here':'lock');
+    const kick=lvl===0&&(d.hari_ke??0)<=0; // hari kickoff: belum ada yang selesai
+    const state=kick?(i===0?'here':'lock'):(i<=lvl?'done':(i===lvl+1?'here':'lock'));
     const st=el('div','step '+state);
     st.append(el('div','dot',state==='done'?'✓':String(i)));
     const h=el('h3',null,'Hari '+i+' · '+s[0]);
