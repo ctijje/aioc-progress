@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fbf8f3;--card:#fff;--ink:#222a3f;--muted:#646c7e;--line:#e8e2d8;--orange:#b9541f;--ok:#12803c;--ok-soft:#e3f6ea}
+:root{--bg:#fff9ef;--card:#fff;--ink:#222a3f;--muted:#646c7e;--line:#e8e2d8;--orange:#c2381a;--ok:#12803c;--ok-soft:#e3f6ea}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5;overflow-wrap:anywhere}
 .wrap{max-width:920px;margin:0 auto;padding:32px 16px 48px}
@@ -33,7 +33,14 @@ dt{color:var(--muted)}dd{margin:0;font-weight:600}
 <script>
 const SB='https://mlbxuuhjfjmmuqvuifmn.supabase.co', KEY='sb_publishable_5qNjt5PbrO9vR9_VWnFieQ_lsbnNUVC';
 // Penerbit. LINKEDIN_ORG_ID = angka ID Halaman LinkedIn. Kalau kosong, LinkedIn memakai nama penerbit.
-const PENERBIT='Nyalataru Academy', SERTIFIKAT='AI Operator Challenge', LINKEDIN_ORG_ID='';
+const PENERBIT='Nyalataru Academy', LINKEDIN_ORG_ID='';
+// Satu keluarga desain, 3 level. Database baru menerbitkan AIO; AAO dan AOR disiapkan untuk nanti.
+const LEVEL={
+  AIO:{no:1,nama:'AI Operator',baris:['AI Operator'],ket:'Menyelesaikan AI Operator Challenge, program 7 hari membangun satu workflow AI yang dipakai untuk pekerjaan sendiri.',syarat:'Syarat lulus: menyusun Kartu Workflow dan mengisi assessment akhir.'},
+  AAO:{no:2,nama:'AI Automation Operator',baris:['AI Automation','Operator'],ket:'',syarat:''},
+  AOR:{no:3,nama:'AI Orchestrator',baris:['AI Orchestrator'],ket:'',syarat:''}
+};
+const MONTH=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const LOGO='/nyalataru-logo.png'; // kalau file belum ada, badge memakai nama penerbit sebagai teks
 const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
@@ -43,7 +50,7 @@ const kode=decodeURIComponent(location.pathname.replace(/^\/badge\/?/,'').replac
 const pemilik=new URLSearchParams(location.search).has('baru');
 function linkedinUrl(d,url){
   const [y,m]=d.terbit.split('-');
-  const p=new URLSearchParams({startTask:'CERTIFICATION_NAME',name:SERTIFIKAT,issueYear:y,issueMonth:String(+m),certUrl:url,certId:d.kode});
+  const p=new URLSearchParams({startTask:'CERTIFICATION_NAME',name:LEVEL[d.level].nama,issueYear:y,issueMonth:String(+m),certUrl:url,certId:d.nomor});
   LINKEDIN_ORG_ID?p.set('organizationId',LINKEDIN_ORG_ID):p.set('organizationName',PENERBIT);
   return 'https://www.linkedin.com/profile/add?'+p.toString().replace(/\+/g,'%20');
 }
@@ -51,56 +58,65 @@ async function load(){
   try{
     if(!kode)throw 0;
     const r=await fetch(SB+'/rest/v1/rpc/aioc_badge_lihat',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_kode:kode})});
-    const d=await r.json();if(!r.ok||!d)throw 0;
+    const d=await r.json();if(!r.ok||!d||!LEVEL[d.level])throw 0;
     await render(d);
   }catch(e){app.replaceChildren(el('div','center','Badge tidak ditemukan. Cek lagi link atau kodenya.'))}
 }
 async function render(d){
-  const [y,m,h]=d.terbit.split('-'), tgl=+h+' '+BULAN[m-1]+' '+y, url=location.origin+'/badge/'+d.kode;
-  document.title=d.nama+' · '+SERTIFIKAT;
-  const g=el('div','grid'), img=el('img','badge');img.alt='Badge '+SERTIFIKAT+' atas nama '+d.nama;
+  const L=LEVEL[d.level], [y,m,h]=d.terbit.split('-'), tgl=+h+' '+BULAN[m-1]+' '+y, url=location.origin+'/badge/'+d.kode;
+  document.title=d.nama+' · '+L.nama;
+  const g=el('div','grid'), img=el('img','badge');img.alt='Badge '+L.nama+' atas nama '+d.nama;
   const cv=await drawBadge(d);img.src=cv.toDataURL('image/png');
   const s=el('section');
   s.append(el('span','ok','✓ Badge terverifikasi'),el('h1',null,d.nama),
-    el('p',null,'Menyelesaikan '+SERTIFIKAT+', program 7 hari membangun satu workflow AI yang dipakai untuk pekerjaan sendiri.'));
+    el('p',null,L.ket));
   const dl=el('dl');
-  [['Penerbit',PENERBIT],['Batch',d.batch],['Terbit',tgl],['Workflow',d.workflow],['Kode',d.kode]].forEach(([a,b])=>{if(b)dl.append(el('dt',null,a),el('dd',null,b))});
-  s.append(dl,el('p',null,'Syarat lulus: menyusun Kartu Workflow dan mengisi assessment akhir.'));
+  [['Sertifikat',L.nama],['Nomor',d.nomor],['Penerbit',PENERBIT],['Batch',d.batch],['Terbit',tgl],['Workflow',d.workflow]].forEach(([a,b])=>{if(b)dl.append(el('dt',null,a),el('dd',null,b))});
+  s.append(dl,el('p',null,L.syarat));
   if(pemilik){
     const a=el('a','btn li','Tambahkan ke LinkedIn');a.href=linkedinUrl(d,url);a.target='_blank';a.rel='noopener';
-    const b=el('button','btn','Download badge (PNG)');b.onclick=()=>{const x=el('a');x.href=img.src;x.download='badge-ai-operator.png';document.body.append(x);x.click();x.remove()};
+    const b=el('button','btn','Download badge (PNG)');b.onclick=()=>{const x=el('a');x.href=img.src;x.download='badge-'+d.nomor.toLowerCase()+'.png';document.body.append(x);x.click();x.remove()};
     s.append(a,b,el('p','hint','Formulir LinkedIn sudah terisi. Cek isinya, lalu klik Simpan. Gambar badge bisa kamu unggah di bagian Media.'));
   }
   g.append(img,s);app.replaceChildren(g);
 }
 const muatLogo=()=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=LOGO});
 async function drawBadge(d){
-  const JK='"Plus Jakarta Sans", system-ui, sans-serif', NAVY='#222A3F', PEACH='#F4B48C', ORANGE='#DD7A45', CREAM='#FFFDFB';
+  const JK='"Plus Jakarta Sans", system-ui, sans-serif', GOLD='#FFDF94', CREAM='#FFF9EF', L=LEVEL[d.level];
   try{await Promise.all(['500','600','700','800'].map(w=>document.fonts.load(w+' 40px "Plus Jakarta Sans"')))}catch(e){}
   const logo=await muatLogo();
   const S=1080, X=S/2, cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d');
-  const bg=c.createRadialGradient(S,S,0,S,S,S*.95);bg.addColorStop(0,'#F6C3A3');bg.addColorStop(.5,'#FCE6D8');bg.addColorStop(1,CREAM);c.fillStyle=bg;c.fillRect(0,0,S,S);
-  // segi enam: bentuk badge
-  const hex=(r)=>{c.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-90);c.lineTo(X+r*Math.cos(a),X+r*Math.sin(a))}c.closePath()};
+  c.fillStyle=CREAM;c.fillRect(0,0,S,S);
+  const lin=(x0,y0,x1,y1,st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,k])=>g.addColorStop(o,k));return g};
+  const hex=r=>{c.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-90);c.lineTo(X+r*Math.cos(a),X+r*Math.sin(a))}c.closePath()};
+  // bingkai gold, isi api: oranye di atas ke merah di bawah
+  const gold=lin(120,60,960,1020,[[0,'#F9DE8B'],[.28,'#C98F1F'],[.5,'#FFE9A8'],[.74,'#B97C14'],[1,'#F2CB62']]);
   c.lineJoin='round';
-  hex(478);c.fillStyle=NAVY;c.strokeStyle=NAVY;c.lineWidth=40;c.stroke();c.fill();
-  hex(462);c.strokeStyle=ORANGE;c.lineWidth=6;c.stroke();
+  hex(490);c.strokeStyle=c.fillStyle=gold;c.lineWidth=40;c.stroke();c.fill();
+  hex(462);c.fillStyle=c.strokeStyle=lin(0,70,0,1010,[[0,'#EE6A10'],[.42,'#D7301A'],[1,'#8E0B1B']]);c.lineWidth=24;c.stroke();c.fill();
+  hex(446);c.strokeStyle=gold;c.lineWidth=4;c.stroke();
   const fit=(t,w,size,min,max)=>{let s=size;const f=()=>c.font=w+' '+s+'px '+JK;f();while(c.measureText(t).width>max&&s>min){s--;f()}
     if(c.measureText(t).width>max){while(t.length>4&&c.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}return t};
   c.textAlign='center';c.textBaseline='alphabetic';
-  if(logo){const k=Math.min(300/logo.width,120/logo.height),w=logo.width*k,h=logo.height*k;
-    c.fillStyle=CREAM;c.beginPath();c.roundRect(X-w/2-24,222-h/2-18,w+48,h+36,22);c.fill();c.drawImage(logo,X-w/2,222-h/2,w,h)}
-  else{c.fillStyle=CREAM;c.font='700 38px '+JK;c.fillText(PENERBIT,X,236)}
-  c.fillStyle='#fff';c.font='800 104px '+JK;c.fillText('AI Operator',X,420);
-  c.fillStyle=PEACH;c.font='600 44px '+JK;c.fillText('Challenge',X,486);
-  // workflow: tiga simpul tersambung
-  c.strokeStyle=ORANGE;c.lineWidth=5;c.beginPath();c.moveTo(X-150,556);c.lineTo(X+150,556);c.stroke();
-  [-150,0,150].forEach((dx,i)=>{c.beginPath();c.arc(X+dx,556,i===2?20:14,0,7);c.fillStyle=i===2?ORANGE:NAVY;c.fill();c.stroke()});
-  c.strokeStyle='#fff';c.lineCap='round';c.beginPath();c.moveTo(X+141,557);c.lineTo(X+148,564);c.lineTo(X+160,549);c.stroke();
-  c.fillStyle='#fff';const n=fit(d.nama,'700',56,32,740);c.fillText(n,X,676);
-  c.fillStyle=PEACH;c.font='500 30px '+JK;const [y,m]=d.terbit.split('-');
-  c.fillText('Lulus · '+d.batch,X,732);c.fillText(BULAN[m-1]+' '+y,X,776);
-  if(logo){c.fillStyle='#fff';c.font='600 28px '+JK;c.fillText(PENERBIT,X,850)}
+  if(logo){const k=Math.min(280/logo.width,110/logo.height),w=logo.width*k,h=logo.height*k;
+    c.fillStyle=CREAM;c.beginPath();c.roundRect(X-w/2-22,218-h/2-16,w+44,h+32,20);c.fill();c.drawImage(logo,X-w/2,218-h/2,w,h)}
+  else{c.fillStyle='#fff';c.font='700 38px '+JK;c.fillText(PENERBIT,X,236)}
+  // nama level
+  c.fillStyle='#fff';
+  if(L.baris.length>1){L.baris.forEach((t,i)=>c.fillText(fit(t,'800',88,60,700),X,370+i*88))}
+  else c.fillText(fit(L.baris[0],'800',112,60,700),X,430);
+  c.fillStyle=GOLD;c.font='600 36px '+JK;c.fillText('Certificate of Completion',X,516);
+  // tiga simpul = tiga level; yang sudah dicapai terisi gold
+  c.strokeStyle=GOLD;c.lineWidth=5;c.lineCap='round';
+  [-130,0,130].forEach((dx,i)=>{const on=i<L.no;
+    if(i){c.beginPath();c.moveTo(X+dx-104,572);c.lineTo(X+dx-26,572);c.stroke()}
+    c.beginPath();c.arc(X+dx,572,on?20:14,0,7);if(on){c.fillStyle=GOLD;c.fill()}c.stroke();
+    if(on){c.save();c.strokeStyle='#A3131A';c.beginPath();c.moveTo(X+dx-9,573);c.lineTo(X+dx-2,580);c.lineTo(X+dx+10,565);c.stroke();c.restore()}});
+  c.fillStyle='#fff';c.fillText(fit(d.nama,'700',56,32,740),X,686);
+  const [y,m]=d.terbit.split('-');
+  c.fillStyle=GOLD;c.font='600 32px '+JK;c.fillText(d.batch+' · '+MONTH[m-1]+' '+y,X,744);
+  c.fillStyle='#fff';c.font='600 28px '+JK;c.fillText('No. '+d.nomor,X,802);
+  if(logo){c.font='600 28px '+JK;c.fillText(PENERBIT,X,866)}
   return cv;
 }
 load();
