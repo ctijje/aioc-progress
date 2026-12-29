@@ -5,4 +5,7 @@ https://adm-aioperator.chairunnisairianto.com/*  /admin.html  200!
 /quiz  /quiz.html  200
 /quiz.html  /quiz.html  200
 /assessment.html  /assessment.html  200
+/nyalataru-logo.png  /nyalataru-logo.png  200
+/badge.html  /badge.html  200
+/badge/*  /badge.html  200
 /*  /index.html  200

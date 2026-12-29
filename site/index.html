@@ -118,6 +118,15 @@ function render(d){
       const a=el('a','btn'+(h.pre&&!(h.pre&&!h.post&&(d.hari_ke??0)>=6)?' ghost':''),b);a.href='/assessment?k='+encodeURIComponent(kunciA);a.style.cssText='display:block;text-align:center;text-decoration:none;margin-top:12px';
       asc.append(a);asc.hidden=false;
     }).catch(()=>{});
+  // badge kelulusan (muncul kalau syaratnya sudah terpenuhi)
+  const bc=el('div','card');bc.hidden=true;bc.style.border='2px solid var(--ok)';app.append(bc);
+  fetch(SB+'/rest/v1/rpc/aioc_badge_saya',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_kunci:kunciA})})
+    .then(r=>r.ok?r.json():null).then(x=>{
+      if(!x||!x.kode)return;
+      bc.append(el('h2',null,'🏅 Selamat, kamu lulus!'),el('div','sub','Badge dari Nyalataru Academy sudah terbit atas namamu. Tambahkan ke LinkedIn atau download gambarnya.'));
+      const a=el('a','btn','Buka badge');a.href='/badge/'+encodeURIComponent(x.kode)+'?baru=1';a.style.cssText='display:block;text-align:center;text-decoration:none;margin-top:12px';
+      bc.append(a);bc.hidden=false;
+    }).catch(()=>{});
   // materi
   if(d.materi_url){
     const mc=el('div','card');mc.append(el('h2',null,'📚 Materi challenge'));
